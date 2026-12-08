@@ -1,4 +1,3 @@
-use crate::theme::{IronTheme, ThemeMode};
 use prep_core::error::ConfigIssue;
 use prep_core::loader::{ProblemFilter, ProblemRegistry};
 use prep_core::model::{Category, Difficulty, ProblemBundle};
@@ -12,7 +11,6 @@ pub struct AppState {
     pub selected_problem_id: Option<String>,
     pub workspace: Option<UserWorkspace>,
     pub progress: ProgressState,
-    pub theme_mode: ThemeMode,
 }
 
 impl AppState {
@@ -38,19 +36,7 @@ impl AppState {
             selected_problem_id,
             workspace,
             progress,
-            theme_mode: ThemeMode::Dark,
         }
-    }
-
-    pub fn theme(&self) -> IronTheme {
-        IronTheme::from_mode(self.theme_mode)
-    }
-
-    pub fn toggle_theme(&mut self) {
-        self.theme_mode = match self.theme_mode {
-            ThemeMode::Dark => ThemeMode::Light,
-            ThemeMode::Light => ThemeMode::Dark,
-        };
     }
 
     pub fn filtered_problems(&self) -> Vec<&ProblemBundle> {
@@ -89,11 +75,11 @@ impl AppState {
 
     pub fn toggle_solved(&mut self, id: &str) {
         let next = !self.is_solved(id);
-        if let Some(ws) = &self.workspace {
-            if let Ok(updated) = ws.mark_solved(id, next) {
-                self.progress = updated;
-                return;
-            }
+        if let Some(ws) = &self.workspace
+            && let Ok(updated) = ws.mark_solved(id, next)
+        {
+            self.progress = updated;
+            return;
         }
         self.progress.solved.insert(id.to_string(), next);
     }

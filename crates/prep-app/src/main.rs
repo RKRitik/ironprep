@@ -3,13 +3,14 @@ mod theme;
 mod views;
 
 use gpui::*;
-use gpui_component::Root;
+use gpui_component::{Root, Theme, ThemeMode};
 use views::shell::ShellView;
 
 fn main() {
     let app = gpui_platform::application();
     app.run(|cx: &mut App| {
         gpui_component::init(cx);
+        Theme::change(ThemeMode::Dark, None, cx);
 
         cx.open_window(
             WindowOptions {

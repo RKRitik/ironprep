@@ -4,8 +4,16 @@ use gpui::*;
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::scroll::ScrollableElement;
-use gpui_component::{Sizable, StyledExt};
-use prep_core::model::{Category, Difficulty, ProblemBundle};
+use gpui_component::{ActiveTheme, Sizable, StyledExt};
+use prep_core::model::{Category, Difficulty};
+
+struct SidebarRow {
+    id: String,
+    title: String,
+    category: Category,
+    difficulty: Difficulty,
+    solved: bool,
+}
 
 pub struct SidebarView {
     app_state: Entity<AppState>,
@@ -43,7 +51,6 @@ impl SidebarView {
         label: &str,
         target: Option<Category>,
         active: Option<Category>,
-        _cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let is_selected = target == active;
         let state_handle = self.app_state.clone();
@@ -70,7 +77,6 @@ impl SidebarView {
         label: &str,
         target: Option<Difficulty>,
         active: Option<Difficulty>,
-        _cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let is_selected = target == active;
         let state_handle = self.app_state.clone();
@@ -95,14 +101,27 @@ impl SidebarView {
 
 impl Render for SidebarView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let state = self.app_state.read(cx);
-        let theme = state.theme();
-        let active_cat = state.filter.category;
-        let active_diff = state.filter.difficulty;
-        let selected_id = state.selected_problem_id.clone();
-        let filtered: Vec<ProblemBundle> = state.filtered_problems().into_iter().cloned().collect();
-        let solved_map = state.progress.solved.clone();
-        let issues_count = state.issues.len();
+        let (active_cat, active_diff, selected_id, issues_count, rows) = {
+            let state = self.app_state.read(cx);
+            let rows: Vec<SidebarRow> = state
+                .filtered_problems()
+                .into_iter()
+                .map(|b| SidebarRow {
+                    id: b.meta.id.clone(),
+                    title: b.meta.title.clone(),
+                    category: b.meta.category,
+                    difficulty: b.meta.difficulty,
+                    solved: state.is_solved(&b.meta.id),
+                })
+                .collect();
+            (
+                state.filter.category,
+                state.filter.difficulty,
+                state.selected_problem_id.clone(),
+                state.issues.len(),
+                rows,
+            )
+        };
 
         let groups = [
             (Category::Dsa, "DSA"),
@@ -114,9 +133,9 @@ impl Render for SidebarView {
             .flex()
             .flex_col()
             .size_full()
-            .bg(theme.surface_low)
+            .bg(cx.theme().sidebar)
             .border_r_1()
-            .border_color(theme.border)
+            .border_color(cx.theme().border)
             .p_3()
             .gap_3()
             .when(issues_count > 0, |this| {
@@ -124,10 +143,10 @@ impl Render for SidebarView {
                     div()
                         .px_2()
                         .py_1()
-                        .rounded(px(6.))
-                        .bg(theme.error_container)
+                        .rounded(cx.theme().radius)
+                        .bg(cx.theme().danger.opacity(0.15))
                         .text_xs()
-                        .text_color(theme.error)
+                        .text_color(cx.theme().danger)
                         .child(format!("{issues_count} config issue(s)")),
                 )
             })
@@ -137,14 +156,13 @@ impl Render for SidebarView {
                     .flex()
                     .flex_wrap()
                     .gap_1()
-                    .child(self.render_category_row("All", None, active_cat, cx))
-                    .child(self.render_category_row("DSA", Some(Category::Dsa), active_cat, cx))
-                    .child(self.render_category_row("SQL", Some(Category::Sql), active_cat, cx))
+                    .child(self.render_category_row("All", None, active_cat))
+                    .child(self.render_category_row("DSA", Some(Category::Dsa), active_cat))
+                    .child(self.render_category_row("SQL", Some(Category::Sql), active_cat))
                     .child(self.render_category_row(
                         "SysDesign",
                         Some(Category::SystemDesign),
                         active_cat,
-                        cx,
                     )),
             )
             .child(
@@ -152,24 +170,21 @@ impl Render for SidebarView {
                     .flex()
                     .flex_wrap()
                     .gap_1()
-                    .child(self.render_difficulty_row("Any", None, active_diff, cx))
+                    .child(self.render_difficulty_row("Any", None, active_diff))
                     .child(self.render_difficulty_row(
                         "Easy",
                         Some(Difficulty::Easy),
                         active_diff,
-                        cx,
                     ))
                     .child(self.render_difficulty_row(
                         "Medium",
                         Some(Difficulty::Medium),
                         active_diff,
-                        cx,
                     ))
                     .child(self.render_difficulty_row(
                         "Hard",
                         Some(Difficulty::Hard),
                         active_diff,
-                        cx,
                     )),
             )
             .child(
@@ -181,8 +196,8 @@ impl Render for SidebarView {
                     .gap_3()
                     .overflow_y_scrollbar()
                     .children(groups.into_iter().filter_map(|(cat, heading)| {
-                        let items: Vec<_> =
-                            filtered.iter().filter(|p| p.meta.category == cat).collect();
+                        let items: Vec<&SidebarRow> =
+                            rows.iter().filter(|r| r.category == cat).collect();
                         if items.is_empty() {
                             return None;
                         }
@@ -195,42 +210,40 @@ impl Render for SidebarView {
                                     div()
                                         .text_xs()
                                         .font_semibold()
-                                        .text_color(theme.on_surface_variant)
+                                        .text_color(cx.theme().muted_foreground)
                                         .px_1()
                                         .child(heading),
                                 )
-                                .children(items.into_iter().map(|bundle| {
-                                    let id = bundle.meta.id.clone();
-                                    let is_selected = selected_id.as_deref() == Some(&id);
-                                    let is_solved = solved_map.get(&id).copied().unwrap_or(false);
-                                    let diff_label = match bundle.meta.difficulty {
+                                .children(items.into_iter().map(|row| {
+                                    let is_selected = selected_id.as_deref() == Some(&row.id);
+                                    let diff_label = match row.difficulty {
                                         Difficulty::Easy => "Easy",
                                         Difficulty::Medium => "Med",
                                         Difficulty::Hard => "Hard",
                                     };
-                                    let diff_color = match bundle.meta.difficulty {
-                                        Difficulty::Easy => theme.success,
-                                        Difficulty::Medium => theme.warning,
-                                        Difficulty::Hard => theme.error,
+                                    let diff_color = match row.difficulty {
+                                        Difficulty::Easy => cx.theme().success,
+                                        Difficulty::Medium => cx.theme().warning,
+                                        Difficulty::Hard => cx.theme().danger,
                                     };
                                     let state_handle = self.app_state.clone();
-                                    let click_id = id.clone();
+                                    let click_id = row.id.clone();
 
                                     div()
-                                        .id(SharedString::from(format!("prob-{id}")))
+                                        .id(SharedString::from(format!("prob-{}", row.id)))
                                         .flex()
                                         .items_center()
                                         .justify_between()
                                         .px_2()
                                         .py_1p5()
-                                        .rounded(px(6.))
+                                        .rounded(cx.theme().radius)
                                         .cursor_pointer()
                                         .when(is_selected, |el| {
-                                            el.bg(theme.surface_high)
+                                            el.bg(cx.theme().list_active)
                                                 .border_1()
-                                                .border_color(theme.primary)
+                                                .border_color(cx.theme().list_active_border)
                                         })
-                                        .hover(|el| el.bg(theme.surface))
+                                        .hover(|el| el.bg(cx.theme().list_hover))
                                         .on_click(move |_, _, cx| {
                                             state_handle.update(cx, |state, cx| {
                                                 state.select_problem(&click_id);
@@ -246,19 +259,19 @@ impl Render for SidebarView {
                                                 .child(
                                                     div()
                                                         .text_xs()
-                                                        .text_color(if is_solved {
-                                                            theme.success
+                                                        .text_color(if row.solved {
+                                                            cx.theme().success
                                                         } else {
-                                                            theme.on_surface_variant
+                                                            cx.theme().muted_foreground
                                                         })
-                                                        .child(if is_solved { "✓" } else { "○" }),
+                                                        .child(if row.solved { "✓" } else { "○" }),
                                                 )
                                                 .child(
                                                     div()
                                                         .text_xs()
-                                                        .text_color(theme.on_surface)
+                                                        .text_color(cx.theme().foreground)
                                                         .truncate()
-                                                        .child(bundle.meta.title.clone()),
+                                                        .child(row.title.clone()),
                                                 ),
                                         )
                                         .child(
