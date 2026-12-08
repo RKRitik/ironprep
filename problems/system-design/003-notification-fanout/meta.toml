@@ -1,0 +1,24 @@
+id = "sys-003"
+title = "Multi-Channel Notification Pipeline"
+category = "system-design"
+difficulty = "hard"
+tags = ["kafka", "fanout", "idempotency", "dlq"]
+
+[[links]]
+title = "Kafka Design — Partitioning & Consumer Groups"
+url = "https://kafka.apache.org/documentation/#design"
+
+[[links]]
+title = "AWS Builders' Library — Timeouts, Retries, and Backoff"
+url = "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+
+[[mcqs]]
+id = "q1"
+question = "When pushing 50M notifications across Email, SMS, and Push providers, how do you prevent a slow or rate-limited SMS gateway from stalling Email and Push deliveries?"
+options = [
+  "Put all channels into one shared FIFO queue and rely on worker thread pools",
+  "Isolate channels into dedicated Kafka topics/queues with independent worker pools, per-provider rate limiters, and a Dead Letter Queue (DLQ) for retries",
+  "Invoke third-party SMS and Email APIs synchronously inside the API request handler"
+]
+answer_index = 1
+explanation = "Channel-isolated queues prevent head-of-line blocking across providers. Dedicated workers can enforce provider-specific quotas, exponential backoff with jitter, and route exhausted failures to a DLQ."

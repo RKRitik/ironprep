@@ -1,9 +1,13 @@
 use crate::error::PrepError;
 use crate::model::{ProblemBundle, ProblemContent};
+use crate::runner_sql::starter_sql_for;
+use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc::{self, Receiver};
+use std::time::{Duration, Instant};
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct ProgressState {
@@ -79,8 +83,8 @@ impl UserWorkspace {
                 write_if_missing(&problem_ws.join("Solution.java"), starter_java)?;
             }
             ProblemContent::Sql { .. } => {
-                let default_sql = "-- Write your SQL query here\n";
-                write_if_missing(&problem_ws.join("query.sql"), default_sql)?;
+                let default_sql = starter_sql_for(bundle);
+                write_if_missing(&problem_ws.join("query.sql"), &default_sql)?;
             }
             ProblemContent::SystemDesign { starter_canvas, .. } => {
                 let canvas_json = serde_json::to_string_pretty(starter_canvas)
@@ -90,6 +94,86 @@ impl UserWorkspace {
         }
 
         Ok(problem_ws)
+    }
+
+    pub fn sql_dir(&self, slug: &str) -> PathBuf {
+        self.root.join("sql").join(slug)
+    }
+
+    pub fn sql_query_path(&self, slug: &str) -> PathBuf {
+        self.sql_dir(slug).join("query.sql")
+    }
+
+    pub fn reset_sql_file(&self, bundle: &ProblemBundle) -> Result<PathBuf, PrepError> {
+        let dir = self.sql_dir(&bundle.slug);
+        fs::create_dir_all(&dir)?;
+        let path = dir.join("query.sql");
+        fs::write(&path, starter_sql_for(bundle))?;
+        Ok(path)
+    }
+}
+
+/// Watches `./user_workspace/` for external-editor saves (BYO-Editor compatibility).
+pub struct WorkspaceWatcher {
+    _watcher: RecommendedWatcher,
+    rx: Receiver<PathBuf>,
+}
+
+impl WorkspaceWatcher {
+    pub fn watch(dir: &Path) -> Result<Self, PrepError> {
+        fs::create_dir_all(dir)?;
+        let (tx, rx) = mpsc::channel();
+        let mut watcher =
+            notify::recommended_watcher(move |res: Result<notify::Event, notify::Error>| {
+                if let Ok(event) = res
+                    && matches!(event.kind, EventKind::Modify(_) | EventKind::Create(_))
+                {
+                    for path in event.paths {
+                        let _ = tx.send(path);
+                    }
+                }
+            })
+            .map_err(|e| PrepError::Watcher(e.to_string()))?;
+
+        watcher
+            .watch(dir, RecursiveMode::Recursive)
+            .map_err(|e| PrepError::Watcher(e.to_string()))?;
+
+        Ok(Self {
+            _watcher: watcher,
+            rx,
+        })
+    }
+
+    /// Non-blocking drain returning deduplicated changed file paths.
+    pub fn drain_changed_paths(&self) -> Vec<PathBuf> {
+        let mut seen = HashSet::new();
+        let mut paths = Vec::new();
+        while let Ok(path) = self.rx.try_recv() {
+            if seen.insert(path.clone()) {
+                paths.push(path);
+            }
+        }
+        paths
+    }
+
+    /// Waits up to `timeout` for a modified file path (returns `None` on timeout).
+    pub fn recv_timeout(&self, timeout: Duration) -> Option<PathBuf> {
+        let deadline = Instant::now() + timeout;
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return None;
+            }
+            match self.rx.recv_timeout(remaining) {
+                Ok(path) => {
+                    if path.is_file() {
+                        return Some(path);
+                    }
+                }
+                Err(_) => return None,
+            }
+        }
     }
 }
 

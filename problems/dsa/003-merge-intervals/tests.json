@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Standard overlapping intervals",
+    "args": [[[1, 3], [2, 6], [8, 10], [15, 18]]],
+    "expected": [[1, 6], [8, 10], [15, 18]]
+  },
+  {
+    "name": "Touching boundary intervals",
+    "args": [[[1, 4], [4, 5]]],
+    "expected": [[1, 5]]
+  },
+  {
+    "name": "Unsorted nested intervals",
+    "args": [[[4, 7], [1, 10], [2, 3]]],
+    "expected": [[1, 10]]
+  }
+]

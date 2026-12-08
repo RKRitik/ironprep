@@ -320,7 +320,7 @@ fn e2e_load_seed_problems_init_workspace_and_emit_artifact() {
         "Expected zero validation issues in seed problems, got: {:#?}",
         report.issues
     );
-    assert_eq!(report.problems.len(), 4, "Expected 4 seed problems");
+    assert_eq!(report.problems.len(), 10, "Expected 10 seed problems");
 
     // Verify workspace isolation: copy problems to temp, ensure user_workspace writes never touch problems/
     let tmp_ws = TempDir::new().unwrap();
@@ -373,6 +373,6 @@ fn e2e_load_seed_problems_init_workspace_and_emit_artifact() {
     assert!(artifact_path.exists());
 
     // Also verify into_result() succeeds cleanly
-    assert!(matches!(report.into_result(), Ok(list) if list.len() == 4));
+    assert!(matches!(report.into_result(), Ok(list) if list.len() == 10));
     let _ = PrepError::ProblemNotFound("noop".into());
 }

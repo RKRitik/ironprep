@@ -1,0 +1,14 @@
+id = "dsa-003"
+title = "Merge Intervals"
+category = "dsa"
+difficulty = "medium"
+tags = ["array", "sorting", "intervals"]
+
+[[links]]
+title = "MDN — Array.prototype.sort()"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+
+[dsa_config]
+entry_function = "merge"
+java_method_signature = "public int[][] merge(int[][] intervals)"
+timeout_ms = 2000

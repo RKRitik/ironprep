@@ -2,16 +2,20 @@ use crate::state::AppState;
 use crate::theme::toggle_app_theme;
 use crate::views::prompt_pane::PromptPaneView;
 use crate::views::sidebar::SidebarView;
+use crate::views::sql::SqlPaneView;
 use gpui::*;
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::resizable::{h_resizable, resizable_panel};
 use gpui_component::{ActiveTheme, Sizable, StyledExt, ThemeMode};
 use prep_core::model::Category;
 
+actions!(ironprep, [RunActive, SaveActive]);
+
 pub struct ShellView {
     app_state: Entity<AppState>,
     sidebar: Entity<SidebarView>,
     prompt_pane: Entity<PromptPaneView>,
+    sql_pane: Entity<SqlPaneView>,
 }
 
 impl ShellView {
@@ -19,11 +23,39 @@ impl ShellView {
         let app_state = cx.new(|_| AppState::load_default());
         let sidebar = cx.new(|cx| SidebarView::new(app_state.clone(), window, cx));
         let prompt_pane = cx.new(|_| PromptPaneView::new(app_state.clone()));
+        let sql_pane = cx.new(|cx| SqlPaneView::new(app_state.clone(), window, cx));
 
         Self {
             app_state,
             sidebar,
             prompt_pane,
+            sql_pane,
+        }
+    }
+
+    fn on_run_active(&mut self, _: &RunActive, window: &mut Window, cx: &mut Context<Self>) {
+        if self
+            .app_state
+            .read(cx)
+            .selected_problem()
+            .is_some_and(|b| b.meta.category == Category::Sql)
+        {
+            self.sql_pane.update(cx, |pane, cx| {
+                pane.run_active_query(window, cx);
+            });
+        }
+    }
+
+    fn on_save_active(&mut self, _: &SaveActive, _window: &mut Window, cx: &mut Context<Self>) {
+        if self
+            .app_state
+            .read(cx)
+            .selected_problem()
+            .is_some_and(|b| b.meta.category == Category::Sql)
+        {
+            self.sql_pane.update(cx, |pane, cx| {
+                pane.save_active_query(cx);
+            });
         }
     }
 
@@ -95,7 +127,7 @@ impl ShellView {
             )
     }
 
-    fn render_workspace_pane(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render_workspace_pane(&self, cx: &mut Context<Self>) -> AnyElement {
         let state = self.app_state.read(cx);
         let Some(bundle) = state.selected_problem() else {
             return div()
@@ -105,18 +137,20 @@ impl ShellView {
                 .size_full()
                 .bg(cx.theme().background)
                 .text_color(cx.theme().muted_foreground)
-                .child("No active problem");
+                .child("No active problem")
+                .into_any_element();
         };
+
+        if bundle.meta.category == Category::Sql {
+            return self.sql_pane.clone().into_any_element();
+        }
 
         let (engine_label, workspace_file) = match bundle.meta.category {
             Category::Dsa => (
                 "DSA Workspace · JS / Java",
                 format!("user_workspace/dsa/{}/Solution.js", bundle.slug),
             ),
-            Category::Sql => (
-                "SQL & Index Tuning · SQLite",
-                format!("user_workspace/sql/{}/query.sql", bundle.slug),
-            ),
+            Category::Sql => unreachable!(),
             Category::SystemDesign => (
                 "System Design · MCQs + 2D Canvas",
                 format!(
@@ -199,6 +233,7 @@ impl ShellView {
                         ),
                 ),
             )
+            .into_any_element()
     }
 }
 
@@ -210,6 +245,8 @@ impl Render for ShellView {
             .size_full()
             .bg(cx.theme().background)
             .text_color(cx.theme().foreground)
+            .on_action(cx.listener(Self::on_run_active))
+            .on_action(cx.listener(Self::on_save_active))
             .child(self.render_command_bar(cx))
             .child(
                 div().flex_1().min_h_0().child(

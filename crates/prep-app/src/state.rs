@@ -2,9 +2,10 @@ use prep_core::error::ConfigIssue;
 use prep_core::loader::{ProblemFilter, ProblemRegistry};
 use prep_core::model::{Category, Difficulty, ProblemBundle};
 use prep_core::workspace::{ProgressState, UserWorkspace};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub struct AppState {
+    pub root_dir: PathBuf,
     pub problems: Vec<ProblemBundle>,
     pub issues: Vec<ConfigIssue>,
     pub filter: ProblemFilter,
@@ -13,13 +14,59 @@ pub struct AppState {
     pub progress: ProgressState,
 }
 
+/// Resolves the IronPrep repository/data root (`<root>/problems`) so launching the
+/// binary from `target/release/`, `~/.cargo/bin`, or Explorer still finds `problems/`.
+pub fn resolve_app_root() -> PathBuf {
+    if let Some(env_home) = std::env::var_os("IRONPREP_HOME") {
+        let candidate = PathBuf::from(env_home);
+        if candidate.join("problems").is_dir() {
+            return candidate;
+        }
+    }
+
+    if let Ok(cwd) = std::env::current_dir()
+        && let Some(found) = find_problems_ancestor(&cwd)
+    {
+        return found;
+    }
+
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(exe_dir) = exe.parent()
+        && let Some(found) = find_problems_ancestor(exe_dir)
+    {
+        return found;
+    }
+
+    if let Some(manifest_root) = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(|p| p.parent())
+        && manifest_root.join("problems").is_dir()
+    {
+        return manifest_root.to_path_buf();
+    }
+
+    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
+}
+
+fn find_problems_ancestor(start: &Path) -> Option<PathBuf> {
+    start
+        .ancestors()
+        .find(|dir| dir.join("problems").is_dir())
+        .map(Path::to_path_buf)
+}
+
 impl AppState {
     pub fn load_default() -> Self {
+        let root_dir = resolve_app_root();
+        Self::load_from_root(root_dir)
+    }
+
+    pub fn load_from_root(root_dir: PathBuf) -> Self {
         let registry = ProblemRegistry::with_defaults();
-        let report = registry.load_all(Path::new("problems"));
+        let report = registry.load_all(&root_dir.join("problems"));
         let selected_problem_id = report.problems.first().map(|p| p.meta.id.clone());
 
-        let workspace = UserWorkspace::new("user_workspace").ok();
+        let workspace = UserWorkspace::new(root_dir.join("user_workspace")).ok();
         let progress = workspace
             .as_ref()
             .and_then(|ws| ws.load_progress().ok())
@@ -30,6 +77,7 @@ impl AppState {
         }
 
         Self {
+            root_dir,
             problems: report.problems,
             issues: report.issues,
             filter: ProblemFilter::default(),
@@ -75,12 +123,16 @@ impl AppState {
 
     pub fn toggle_solved(&mut self, id: &str) {
         let next = !self.is_solved(id);
+        self.mark_solved(id, next);
+    }
+
+    pub fn mark_solved(&mut self, id: &str, solved: bool) {
         if let Some(ws) = &self.workspace
-            && let Ok(updated) = ws.mark_solved(id, next)
+            && let Ok(updated) = ws.mark_solved(id, solved)
         {
             self.progress = updated;
             return;
         }
-        self.progress.solved.insert(id.to_string(), next);
+        self.progress.solved.insert(id.to_string(), solved);
     }
 }

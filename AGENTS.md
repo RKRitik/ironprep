@@ -7,6 +7,7 @@
 3. **Strict User State Separation:** User code, SQL queries, MCQ progress, and saved whiteboard `.canvas.json` files must be written exclusively to `./user_workspace/` (which is `.gitignore`d). Never mutate files inside `./problems/`.
 4. **Decoupled Core & UI:** Keep execution, grading, file watching, and TOML parsing inside `crates/prep-core` with zero GPUI dependencies. `crates/prep-app` owns GPUI rendering and calls `prep-core` asynchronously.
 5. **External Editor Compatibility ("BYO-Editor"):** Every coding/SQL workspace file in `./user_workspace/` must be watched via the `notify` crate so users can edit solutions either inside the built-in GPUI code editor OR externally in Zed, Neovim, IntelliJ, or VS Code with instant auto-run on save.
+6. **File Size & Modularity Cap:** Keep every Rust source file focused and under **400 lines** (aim for 150–350 lines). Split large views or engines into cohesive submodules (e.g., `views/sql/{mod.rs, table.rs, schema.rs, results.rs}`) instead of letting any file exceed 400 lines.
 
 ### Dependency Pinning Note
 
@@ -43,12 +44,12 @@ Execute these milestones sequentially. Ensure `cargo check --workspace` and `car
 
 ### Milestone 3: SQLZoo + Index Query Plan Engine & UI
 
-- [ ] Implement `runner_sql.rs` in `prep-core` with `rusqlite` in-memory setup, normalized result-set diffing, and `EXPLAIN QUERY PLAN` substring assertions.
-- [ ] Build `sql_pane.rs` featuring:
+- [x] Implement `runner_sql.rs` in `prep-core` with `rusqlite` in-memory setup, normalized result-set diffing, and `EXPLAIN QUERY PLAN` substring assertions.
+- [x] Build `sql_pane.rs` featuring:
   - Collapsible database schema/table column inspector (`PRAGMA table_info`).
   - SQL code editor with `Cmd+Enter` to Run.
   - Bottom tabbed results view: **Your Output Table**, **Expected Diff**, and **EXPLAIN QUERY PLAN Tree + Execution Time**.
-- [ ] Wire `notify` watcher on `user_workspace/sql/<slug>/query.sql` + `"Open Folder in External Editor"` button.
+- [x] Wire `notify` watcher on `user_workspace/sql/<slug>/query.sql` + `"Open Folder in External Editor"` button.
 
 ### Milestone 4: JS & Java LeetCode Execution Engine & UI
 

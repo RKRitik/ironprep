@@ -4,13 +4,24 @@ mod views;
 
 use gpui::*;
 use gpui_component::{Root, Theme, ThemeMode};
-use views::shell::ShellView;
+use views::shell::{RunActive, SaveActive, ShellView};
 
 fn main() {
     let app = gpui_platform::application();
     app.run(|cx: &mut App| {
         gpui_component::init(cx);
         Theme::change(ThemeMode::Dark, None, cx);
+
+        #[cfg(target_os = "macos")]
+        cx.bind_keys([
+            KeyBinding::new("cmd-enter", RunActive, None),
+            KeyBinding::new("cmd-s", SaveActive, None),
+        ]);
+        #[cfg(not(target_os = "macos"))]
+        cx.bind_keys([
+            KeyBinding::new("ctrl-enter", RunActive, None),
+            KeyBinding::new("ctrl-s", SaveActive, None),
+        ]);
 
         cx.open_window(
             WindowOptions {

@@ -55,4 +55,10 @@ pub enum PrepError {
 
     #[error("Unknown category: {0}")]
     UnknownCategory(String),
+
+    #[error("SQL execution error: {0}")]
+    SqlExecution(String),
+
+    #[error("File watcher error: {0}")]
+    Watcher(String),
 }

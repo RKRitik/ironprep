@@ -1,0 +1,19 @@
+id = "sql-003"
+title = "Top-N Per Department with Window Functions"
+category = "sql"
+difficulty = "medium"
+tags = ["window-functions", "cte", "dense-rank"]
+
+[[links]]
+title = "SQLite Window Functions"
+url = "https://www.sqlite.org/windowfunctions.html"
+
+[[links]]
+title = "PostgreSQL vs SQLite DENSE_RANK"
+url = "https://www.postgresql.org/docs/current/tutorial-window.html"
+
+[sql_config]
+check_column_names = true
+check_row_order = true
+allow_ddl = false
+max_execution_ms = 30

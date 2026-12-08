@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "viewport": { "pan_x": 0.0, "pan_y": 0.0, "zoom": 1.0 },
+  "nodes": [
+    {
+      "id": "n1",
+      "kind": "Service",
+      "label": "Notification API",
+      "x": 80.0,
+      "y": 180.0,
+      "width": 160.0,
+      "height": 72.0,
+      "notes": "Checks preferences & deduplication key"
+    },
+    {
+      "id": "n2",
+      "kind": "Queue",
+      "label": "Kafka Channel Topics",
+      "x": 320.0,
+      "y": 180.0,
+      "width": 170.0,
+      "height": 72.0,
+      "notes": "push.high, sms.high, email.bulk + DLQ"
+    },
+    {
+      "id": "n3",
+      "kind": "Service",
+      "label": "Channel Workers",
+      "x": 560.0,
+      "y": 120.0,
+      "width": 160.0,
+      "height": 72.0,
+      "notes": "Per-provider rate limit + jittered retry"
+    },
+    {
+      "id": "n4",
+      "kind": "SQLDatabase",
+      "label": "Preferences & Audit DB",
+      "x": 320.0,
+      "y": 310.0,
+      "width": 170.0,
+      "height": 72.0,
+      "notes": "Opt-in rules & delivery status log"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from_node": "n1",
+      "to_node": "n2",
+      "label": "Publish event",
+      "style": "solid"
+    },
+    {
+      "id": "e2",
+      "from_node": "n2",
+      "to_node": "n3",
+      "label": "Consume by channel",
+      "style": "solid"
+    },
+    {
+      "id": "e3",
+      "from_node": "n1",
+      "to_node": "n4",
+      "label": "Check opt-out",
+      "style": "dashed"
+    }
+  ]
+}

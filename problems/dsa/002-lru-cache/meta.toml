@@ -1,0 +1,18 @@
+id = "dsa-002"
+title = "LRU Cache"
+category = "dsa"
+difficulty = "hard"
+tags = ["design", "hash-map", "doubly-linked-list"]
+
+[[links]]
+title = "MDN — Map Insertion Order Guarantees"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+
+[[links]]
+title = "Java LinkedHashMap (accessOrder)"
+url = "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/LinkedHashMap.html"
+
+[dsa_config]
+entry_function = "runLruOps"
+java_method_signature = "public int[] runLruOps(int capacity, String[] ops, int[][] args)"
+timeout_ms = 2000

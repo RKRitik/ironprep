@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "viewport": { "pan_x": 0.0, "pan_y": 0.0, "zoom": 1.0 },
+  "nodes": [
+    {
+      "id": "n1",
+      "kind": "Service",
+      "label": "Notification API",
+      "x": 80.0,
+      "y": 180.0,
+      "width": 160.0,
+      "height": 72.0,
+      "notes": "Validates payload & idempotency key"
+    }
+  ],
+  "edges": []
+}

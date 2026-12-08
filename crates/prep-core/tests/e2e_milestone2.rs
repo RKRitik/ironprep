@@ -60,7 +60,7 @@ fn e2e_problem_browser_filter_and_progress_persistence() {
         .load_all(&repo_problems_dir())
         .into_result()
         .unwrap();
-    assert_eq!(problems.len(), 4);
+    assert_eq!(problems.len(), 10);
 
     // 1. Category filter
     let sql_only = ProblemFilter {
@@ -68,7 +68,7 @@ fn e2e_problem_browser_filter_and_progress_persistence() {
         ..Default::default()
     }
     .apply(&problems);
-    assert_eq!(sql_only.len(), 2);
+    assert_eq!(sql_only.len(), 4);
 
     // 2. Search + difficulty filter
     let medium_index = ProblemFilter {

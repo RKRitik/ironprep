@@ -1,0 +1,24 @@
+id = "sys-002"
+title = "URL Shortener (TinyURL)"
+category = "system-design"
+difficulty = "easy"
+tags = ["hashing", "caching", "read-heavy", "base62"]
+
+[[links]]
+title = "System Design Primer — URL Shortener"
+url = "https://github.com/donnemartin/system-design-primer"
+
+[[links]]
+title = "Cloudflare — Caching Best Practices"
+url = "https://developers.cloudflare.com/cache/"
+
+[[mcqs]]
+id = "q1"
+question = "With a 100:1 read-to-write ratio and 100M new URLs/month, which key-generation strategy avoids write-path coordination bottlenecks while keeping short codes collision-free?"
+options = [
+  "Generate MD5 hashes of the long URL and truncate to 7 characters without checking for collisions",
+  "Allocate disjoint numeric ID ranges from a lightweight coordinator (e.g. ZooKeeper/etcd) to stateless app servers and Base62-encode each counter",
+  "Acquire a global distributed lock across all database shards on every POST /shorten request"
+]
+answer_index = 1
+explanation = "Range-based counter allocation lets each app server generate unique IDs locally in memory with zero per-request network coordination, and Base62 encoding guarantees compact 7-character collision-free codes."

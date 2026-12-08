@@ -97,7 +97,7 @@ impl SidebarView {
 
 impl Render for SidebarView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (active_cat, active_diff, selected_id, issues_count, rows) = {
+        let (active_cat, active_diff, selected_id, issues_count, total_count, root_display, rows) = {
             let state = self.app_state.read(cx);
             let rows: Vec<SidebarRow> = state
                 .filtered_problems()
@@ -115,6 +115,8 @@ impl Render for SidebarView {
                 state.filter.difficulty,
                 state.selected_problem_id.clone(),
                 state.issues.len(),
+                state.problems.len(),
+                state.root_dir.display().to_string(),
                 rows,
             )
         };
@@ -181,8 +183,24 @@ impl Render for SidebarView {
                     .flex()
                     .flex_col()
                     .flex_1()
+                    .min_h_0()
                     .gap_3()
                     .overflow_y_scrollbar()
+                    .when(rows.is_empty(), |this| {
+                        let msg = if total_count == 0 {
+                            format!("No problems found in {root_display}/problems")
+                        } else {
+                            "No problems match the current filter.".to_string()
+                        };
+                        this.child(
+                            div()
+                                .px_2()
+                                .py_3()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(msg),
+                        )
+                    })
                     .children(groups.into_iter().filter_map(|(cat, heading)| {
                         let items: Vec<&SidebarRow> =
                             rows.iter().filter(|r| r.category == cat).collect();
@@ -225,10 +243,11 @@ impl Render for SidebarView {
                                         .px_2()
                                         .py_1p5()
                                         .rounded(cx.theme().radius)
+                                        .border_1()
+                                        .border_color(gpui::transparent_black())
                                         .cursor_pointer()
                                         .when(is_selected, |el| {
                                             el.bg(cx.theme().list_active)
-                                                .border_1()
                                                 .border_color(cx.theme().list_active_border)
                                         })
                                         .hover(|el| el.bg(cx.theme().list_hover))

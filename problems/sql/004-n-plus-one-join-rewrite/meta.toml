@@ -1,0 +1,22 @@
+id = "sql-004"
+title = "Eliminating Full Scans on Filtered Joins"
+category = "sql"
+difficulty = "hard"
+tags = ["joins", "indexing", "query-planner", "performance"]
+
+[[links]]
+title = "SQLite Query Optimizer Overview"
+url = "https://www.sqlite.org/optoverview.html"
+
+[[links]]
+title = "Use The Index, Luke — Join Strategies"
+url = "https://use-the-index-luke.com/sql/join"
+
+[sql_config]
+check_column_names = true
+check_row_order = true
+allow_ddl = true
+target_query_marker = "-- @QUERY"
+require_plan_substrings = ["SEARCH"]
+forbid_plan_substrings = ["SCAN events"]
+max_execution_ms = 25
