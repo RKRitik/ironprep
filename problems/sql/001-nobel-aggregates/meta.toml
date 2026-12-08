@@ -1,0 +1,15 @@
+id = "sql-001"
+title = "Nobel Prize Aggregates"
+category = "sql"
+difficulty = "easy"
+tags = ["aggregation", "group-by", "having"]
+
+[[links]]
+title = "SQLite Aggregate Functions"
+url = "https://www.sqlite.org/lang_aggfunc.html"
+
+[sql_config]
+check_column_names = true
+check_row_order = true
+allow_ddl = false
+max_execution_ms = 50

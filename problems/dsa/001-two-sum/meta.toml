@@ -1,0 +1,14 @@
+id = "dsa-001"
+title = "Two Sum"
+category = "dsa"
+difficulty = "easy"
+tags = ["array", "hash-map"]
+
+[[links]]
+title = "MDN — Map"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+
+[dsa_config]
+entry_function = "twoSum"
+java_method_signature = "public int[] twoSum(int[] nums, int target)"
+timeout_ms = 2000

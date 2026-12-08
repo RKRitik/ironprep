@@ -1,0 +1,20 @@
+id = "sys-001"
+title = "Distributed Rate Limiter"
+category = "system-design"
+difficulty = "medium"
+tags = ["rate-limiting", "redis", "api-gateway"]
+
+[[links]]
+title = "Stripe Engineering — Scaling Your API with Rate Limiters"
+url = "https://stripe.com/blog/rate-limiters"
+
+[[mcqs]]
+id = "q1"
+question = "At 100,000 requests/sec across 40 API gateway nodes, why does naive per-node in-memory rate limiting fail, and how is Redis hotspot contention avoided?"
+options = [
+  "Use sticky sessions at DNS level so users always hit one gateway node",
+  "Execute atomic Lua token-bucket scripts in Redis Cluster sharded by user/API key, optionally batching local quota leases for ultra-hot keys",
+  "Store counters in Postgres Serializable transactions with row-level SELECT FOR UPDATE"
+]
+answer_index = 1
+explanation = "DNS sticky sessions do not guarantee even distribution or strict limits behind NATs, and Postgres row locks serialize throughput. Atomic Redis Lua scripts avoid race conditions while hash-slot sharding distributes load."

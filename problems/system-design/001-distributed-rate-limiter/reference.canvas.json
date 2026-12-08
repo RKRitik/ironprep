@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "viewport": { "pan_x": 0.0, "pan_y": 0.0, "zoom": 1.0 },
+  "nodes": [
+    {
+      "id": "n1",
+      "kind": "LoadBalancer",
+      "label": "L7 API Gateway",
+      "x": 120.0,
+      "y": 200.0,
+      "width": 160.0,
+      "height": 72.0,
+      "notes": "Terminates TLS, runs local token cache"
+    },
+    {
+      "id": "n2",
+      "kind": "Cache",
+      "label": "Redis Cluster",
+      "x": 420.0,
+      "y": 200.0,
+      "width": 160.0,
+      "height": 72.0,
+      "notes": "Atomic Lua sliding window"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from_node": "n1",
+      "to_node": "n2",
+      "label": "EVALSHA (p99 < 2ms)",
+      "style": "solid"
+    }
+  ]
+}

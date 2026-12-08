@@ -1,0 +1,22 @@
+id = "sql-002"
+title = "Composite Index Column Ordering & Covering Indexes"
+category = "sql"
+difficulty = "medium"
+tags = ["b-tree", "indexing", "query-planner"]
+
+[[links]]
+title = "Use The Index, Luke — Concatenated Indexes"
+url = "https://use-the-index-luke.com/sql/where-clause/the-equals-operator/concatenated-keys"
+
+[[links]]
+title = "SQLite Query Planner & Covering Indexes"
+url = "https://www.sqlite.org/queryplanner.html"
+
+[sql_config]
+check_column_names = true
+check_row_order = false
+allow_ddl = true
+target_query_marker = "-- @QUERY"
+require_plan_substrings = ["SEARCH", "USING COVERING INDEX"]
+forbid_plan_substrings = ["SCAN orders"]
+max_execution_ms = 25

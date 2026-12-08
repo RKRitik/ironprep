@@ -1,0 +1,8 @@
+[package]
+name = "prep-app"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+prep-core = { path = "../prep-core" }
+gpui-component = "0.12"
