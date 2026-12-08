@@ -2,6 +2,7 @@
 name = "prep-app"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 prep-core = { path = "../prep-core" }
