@@ -86,7 +86,11 @@ impl Render for PromptPaneView {
                     )
                     .child(
                         Button::new("toggle-solved-btn")
-                            .label(if is_solved { "Solved ✓" } else { "Mark Solved" })
+                            .label(if is_solved {
+                                "Solved ✓"
+                            } else {
+                                "Mark Solved"
+                            })
                             .small()
                             .on_click(move |_, _, cx| {
                                 state_handle.update(cx, |s, cx| {
@@ -132,31 +136,24 @@ impl Render for PromptPaneView {
                                 .text_color(cx.theme().muted_foreground)
                                 .child("Reading & References"),
                         )
-                        .child(
-                            div()
-                                .flex()
-                                .flex_wrap()
-                                .gap_3()
-                                .children(bundle.meta.links.iter().enumerate().map(|(ix, link)| {
-                                    Link::new(SharedString::from(format!("ref-link-{ix}")))
-                                        .href(link.url.clone())
-                                        .text_xs()
-                                        .child(format!("↗ {}", link.title))
-                                })),
-                        ),
+                        .child(div().flex().flex_wrap().gap_3().children(
+                            bundle.meta.links.iter().enumerate().map(|(ix, link)| {
+                                Link::new(SharedString::from(format!("ref-link-{ix}")))
+                                    .href(link.url.clone())
+                                    .text_xs()
+                                    .child(format!("↗ {}", link.title))
+                            }),
+                        )),
                 )
             })
             .child(
-                div()
-                    .flex_1()
-                    .text_color(cx.theme().foreground)
-                    .child(
-                        TextView::markdown(
-                            SharedString::from(format!("prompt-md-{}", bundle.meta.id)),
-                            bundle.prompt_md.clone(),
-                        )
-                        .selectable(true),
-                    ),
+                div().flex_1().text_color(cx.theme().foreground).child(
+                    TextView::markdown(
+                        SharedString::from(format!("prompt-md-{}", bundle.meta.id)),
+                        bundle.prompt_md.clone(),
+                    )
+                    .selectable(true),
+                ),
             )
             .into_any_element()
     }

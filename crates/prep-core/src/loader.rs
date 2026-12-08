@@ -139,8 +139,7 @@ impl ProblemRegistry {
         })?;
 
         let mut issues = Vec::new();
-        let meta_raw = match read_required_file(slug, dir_category, dir, "meta.toml", &mut issues)
-        {
+        let meta_raw = match read_required_file(slug, dir_category, dir, "meta.toml", &mut issues) {
             Some(raw) => raw,
             None => return Err(issues),
         };

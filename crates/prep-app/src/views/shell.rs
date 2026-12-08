@@ -174,39 +174,30 @@ impl ShellView {
                     ),
             )
             .child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .flex_1()
-                    .p_5()
-                    .gap_3()
-                    .child(
-                        div()
-                            .p_4()
-                            .rounded(cx.theme().radius_lg)
-                            .bg(cx.theme().secondary)
-                            .border_1()
-                            .border_color(cx.theme().border)
-                            .flex()
-                            .flex_col()
-                            .gap_2()
-                            .child(
-                                div()
-                                    .text_sm()
-                                    .font_semibold()
-                                    .text_color(cx.theme().foreground)
-                                    .child(format!(
-                                        "{} ({})",
-                                        bundle.meta.title, bundle.meta.id
-                                    )),
-                            )
-                            .child(
-                                div()
-                                    .text_xs()
-                                    .text_color(cx.theme().muted_foreground)
-                                    .child(format!("BYO-Editor target: {workspace_file}")),
-                            ),
-                    ),
+                div().flex().flex_col().flex_1().p_5().gap_3().child(
+                    div()
+                        .p_4()
+                        .rounded(cx.theme().radius_lg)
+                        .bg(cx.theme().secondary)
+                        .border_1()
+                        .border_color(cx.theme().border)
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_sm()
+                                .font_semibold()
+                                .text_color(cx.theme().foreground)
+                                .child(format!("{} ({})", bundle.meta.title, bundle.meta.id)),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(cx.theme().muted_foreground)
+                                .child(format!("BYO-Editor target: {workspace_file}")),
+                        ),
+                ),
             )
     }
 }

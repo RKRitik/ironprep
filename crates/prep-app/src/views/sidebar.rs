@@ -22,11 +22,7 @@ pub struct SidebarView {
 }
 
 impl SidebarView {
-    pub fn new(
-        app_state: Entity<AppState>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    pub fn new(app_state: Entity<AppState>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search_input =
             cx.new(|cx| InputState::new(window, cx).placeholder("Search problems..."));
         let sub = cx.subscribe(&search_input, |this, input, event: &InputEvent, cx| {
@@ -171,21 +167,13 @@ impl Render for SidebarView {
                     .flex_wrap()
                     .gap_1()
                     .child(self.render_difficulty_row("Any", None, active_diff))
-                    .child(self.render_difficulty_row(
-                        "Easy",
-                        Some(Difficulty::Easy),
-                        active_diff,
-                    ))
+                    .child(self.render_difficulty_row("Easy", Some(Difficulty::Easy), active_diff))
                     .child(self.render_difficulty_row(
                         "Medium",
                         Some(Difficulty::Medium),
                         active_diff,
                     ))
-                    .child(self.render_difficulty_row(
-                        "Hard",
-                        Some(Difficulty::Hard),
-                        active_diff,
-                    )),
+                    .child(self.render_difficulty_row("Hard", Some(Difficulty::Hard), active_diff)),
             )
             .child(
                 div()
@@ -264,7 +252,11 @@ impl Render for SidebarView {
                                                         } else {
                                                             cx.theme().muted_foreground
                                                         })
-                                                        .child(if row.solved { "✓" } else { "○" }),
+                                                        .child(if row.solved {
+                                                            "✓"
+                                                        } else {
+                                                            "○"
+                                                        }),
                                                 )
                                                 .child(
                                                     div()

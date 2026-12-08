@@ -1,0 +1,37 @@
+name: Reading Link Checker
+
+on:
+  pull_request:
+    paths:
+      - "problems/**"
+      - "*.md"
+      - ".github/workflows/links.yml"
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  link-checker:
+    name: Check Reading & Reference Links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan Markdown and TOML links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --verbose
+            --no-progress
+            --exclude "^https://github\.com/RKRitik/ironprep"
+            "problems/**/*.md"
+            "problems/**/*.toml"
+            "README.md"
+            "ARCHITECTURE.md"
+            "AGENTS.md"
+          fail: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,9 +1,9 @@
-use std::fs;
-use std::path::{Path, PathBuf};
 use prep_core::error::{ConfigIssue, ConfigIssueKind, PrepError};
 use prep_core::loader::ProblemRegistry;
 use prep_core::model::Category;
 use prep_core::workspace::UserWorkspace;
+use std::fs;
+use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 fn copy_dir_all(src: &Path, dst: &Path) {
@@ -82,10 +82,12 @@ difficulty = "easy"
 
     let registry = ProblemRegistry::with_defaults();
     let report = registry.load_all(tmp.path());
-    assert!(report.issues.iter().any(|i| matches!(
-        &i.kind,
-        ConfigIssueKind::CategoryMismatch { .. }
-    )));
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| matches!(&i.kind, ConfigIssueKind::CategoryMismatch { .. }))
+    );
 }
 
 #[test]
@@ -136,7 +138,11 @@ difficulty = "medium"
     .unwrap();
     fs::write(prob.join("prompt.md"), "# Prompt").unwrap();
     fs::write(prob.join("setup.sql"), "CREATE TABLE t (id INT);").unwrap();
-    fs::write(prob.join("solution.sql"), "SELECT * FROM nonexistent_table;").unwrap();
+    fs::write(
+        prob.join("solution.sql"),
+        "SELECT * FROM nonexistent_table;",
+    )
+    .unwrap();
 
     let registry = ProblemRegistry::with_defaults();
     let report = registry.load_all(tmp.path());
@@ -171,10 +177,12 @@ target_query_marker = "-- @QUERY"
 
     let registry = ProblemRegistry::with_defaults();
     let report = registry.load_all(tmp.path());
-    assert!(report.issues.iter().any(|i| matches!(
-        &i.kind,
-        ConfigIssueKind::SchemaMismatch { .. }
-    )));
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| matches!(&i.kind, ConfigIssueKind::SchemaMismatch { .. }))
+    );
 }
 
 #[test]
@@ -199,10 +207,12 @@ difficulty = "easy"
 
     let registry = ProblemRegistry::with_defaults();
     let report = registry.load_all(tmp.path());
-    assert!(report.issues.iter().any(|i| matches!(
-        &i.kind,
-        ConfigIssueKind::SchemaMismatch { .. }
-    )));
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| matches!(&i.kind, ConfigIssueKind::SchemaMismatch { .. }))
+    );
     assert!(report.issues.iter().any(|i| matches!(
         &i.kind,
         ConfigIssueKind::InvalidJson { file, .. } if file == "tests.json"
@@ -247,14 +257,18 @@ explanation = "Out of bounds!"
 
     let registry = ProblemRegistry::with_defaults();
     let report = registry.load_all(tmp.path());
-    assert!(report.issues.iter().any(|i| matches!(
-        &i.kind,
-        ConfigIssueKind::McqValidationError { .. }
-    )));
-    assert!(report.issues.iter().any(|i| matches!(
-        &i.kind,
-        ConfigIssueKind::CanvasIntegrityError { .. }
-    )));
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| matches!(&i.kind, ConfigIssueKind::McqValidationError { .. }))
+    );
+    assert!(
+        report
+            .issues
+            .iter()
+            .any(|i| matches!(&i.kind, ConfigIssueKind::CanvasIntegrityError { .. }))
+    );
 }
 
 #[test]
@@ -324,8 +338,16 @@ fn e2e_load_seed_problems_init_workspace_and_emit_artifact() {
     assert!(ws_root.join("dsa/001-two-sum/Solution.js").exists());
     assert!(ws_root.join("dsa/001-two-sum/Solution.java").exists());
     assert!(ws_root.join("sql/001-nobel-aggregates/query.sql").exists());
-    assert!(ws_root.join("sql/002-composite-index-tuning/query.sql").exists());
-    assert!(ws_root.join("system-design/001-distributed-rate-limiter/design.canvas.json").exists());
+    assert!(
+        ws_root
+            .join("sql/002-composite-index-tuning/query.sql")
+            .exists()
+    );
+    assert!(
+        ws_root
+            .join("system-design/001-distributed-rate-limiter/design.canvas.json")
+            .exists()
+    );
 
     // Emit verifiable, repeatable JSON artifact
     let artifact_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -343,7 +365,11 @@ fn e2e_load_seed_problems_init_workspace_and_emit_artifact() {
         "issues_count": report.issues.len(),
         "problem_ids": report.problems.iter().map(|p| &p.meta.id).collect::<Vec<_>>(),
     });
-    fs::write(&artifact_path, serde_json::to_string_pretty(&summary).unwrap()).unwrap();
+    fs::write(
+        &artifact_path,
+        serde_json::to_string_pretty(&summary).unwrap(),
+    )
+    .unwrap();
     assert!(artifact_path.exists());
 
     // Also verify into_result() succeeds cleanly

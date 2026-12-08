@@ -68,8 +68,8 @@ impl ProblemModule for DsaModule {
         let starter_java = read_required_file(slug, cat, dir, "starter.java", &mut issues);
         let tests_raw = read_required_file(slug, cat, dir, "tests.json", &mut issues);
 
-        let tests = tests_raw.and_then(|raw| {
-            match serde_json::from_str::<Vec<DsaTestCase>>(&raw) {
+        let tests =
+            tests_raw.and_then(|raw| match serde_json::from_str::<Vec<DsaTestCase>>(&raw) {
                 Ok(parsed) if parsed.is_empty() => {
                     issues.push(ConfigIssue {
                         problem_slug: slug.to_string(),
@@ -108,8 +108,7 @@ impl ProblemModule for DsaModule {
                     });
                     None
                 }
-            }
-        });
+            });
 
         if issues.is_empty() {
             Ok(ProblemContent::Dsa {

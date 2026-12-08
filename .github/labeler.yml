@@ -1,0 +1,30 @@
+"area: problem-dsa":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "problems/dsa/**"
+
+"area: problem-sql":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "problems/sql/**"
+
+"area: problem-sysdesign":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "problems/system-design/**"
+
+"area: engine-core":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "crates/prep-core/**"
+
+"area: gpui-ui":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "crates/prep-app/**"
+
+"area: ci":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "deny.toml"

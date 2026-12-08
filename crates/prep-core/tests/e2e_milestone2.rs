@@ -35,7 +35,10 @@ fn load_progress_fails_cleanly_on_corrupt_json() {
 #[test]
 fn filter_returns_empty_when_query_matches_nothing() {
     let registry = ProblemRegistry::with_defaults();
-    let problems = registry.load_all(&repo_problems_dir()).into_result().unwrap();
+    let problems = registry
+        .load_all(&repo_problems_dir())
+        .into_result()
+        .unwrap();
 
     let filter = ProblemFilter {
         search_query: "nonexistent-xyz-999".to_string(),
@@ -53,7 +56,10 @@ fn filter_returns_empty_when_query_matches_nothing() {
 #[test]
 fn e2e_problem_browser_filter_and_progress_persistence() {
     let registry = ProblemRegistry::with_defaults();
-    let problems = registry.load_all(&repo_problems_dir()).into_result().unwrap();
+    let problems = registry
+        .load_all(&repo_problems_dir())
+        .into_result()
+        .unwrap();
     assert_eq!(problems.len(), 4);
 
     // 1. Category filter
@@ -105,6 +111,10 @@ fn e2e_problem_browser_filter_and_progress_persistence() {
         "search_match_id": medium_index[0].meta.id,
         "solved_persisted": progress.solved,
     });
-    fs::write(&artifact_path, serde_json::to_string_pretty(&summary).unwrap()).unwrap();
+    fs::write(
+        &artifact_path,
+        serde_json::to_string_pretty(&summary).unwrap(),
+    )
+    .unwrap();
     assert!(artifact_path.exists());
 }

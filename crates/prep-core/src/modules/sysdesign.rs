@@ -104,7 +104,10 @@ fn load_and_validate_canvas(
             category: cat.as_str().to_string(),
             path: dir.join(filename),
             kind: ConfigIssueKind::CanvasIntegrityError {
-                detail: format!("{filename} has unsupported version {}, expected 1", doc.version),
+                detail: format!(
+                    "{filename} has unsupported version {}, expected 1",
+                    doc.version
+                ),
             },
         });
     }
@@ -124,8 +127,7 @@ fn load_and_validate_canvas(
     }
 
     for edge in &doc.edges {
-        if !node_ids.contains(edge.from_node.as_str())
-            || !node_ids.contains(edge.to_node.as_str())
+        if !node_ids.contains(edge.from_node.as_str()) || !node_ids.contains(edge.to_node.as_str())
         {
             issues.push(ConfigIssue {
                 problem_slug: slug.to_string(),

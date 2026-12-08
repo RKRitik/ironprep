@@ -1,0 +1,39 @@
+name: Problem Bank CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "problems/**"
+      - "user_workspace/**"
+      - ".github/workflows/problems-ci.yml"
+  pull_request:
+    paths:
+      - "problems/**"
+      - "user_workspace/**"
+      - ".github/workflows/problems-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  validate-problems:
+    name: Validate Problem Bank & Workspace Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Reject committed user_workspace files
+        run: |
+          if [ -n "$(git ls-files user_workspace)" ]; then
+            echo "::error::Files must not be committed inside ./user_workspace/."
+            git ls-files user_workspace
+            exit 1
+          fi
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: prep-core-problems
+
+      - name: Validate problem schemas & SQL reference solutions
+        run: cargo test -p prep-core --test e2e_validation
