@@ -1,5 +1,5 @@
 use crate::error::{ConfigIssue, ConfigIssueKind, PrepError};
-use crate::model::{Category, ProblemBundle, ProblemMeta};
+use crate::model::{Category, Difficulty, ProblemBundle, ProblemMeta};
 use crate::modules::dsa::DsaModule;
 use crate::modules::sql::SqlModule;
 use crate::modules::sysdesign::SysDesignModule;
@@ -8,6 +8,42 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::str::FromStr;
+
+/// Search & category/difficulty filter for the problem browser.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct ProblemFilter {
+    pub search_query: String,
+    pub category: Option<Category>,
+    pub difficulty: Option<Difficulty>,
+}
+
+impl ProblemFilter {
+    pub fn apply<'a>(&self, problems: &'a [ProblemBundle]) -> Vec<&'a ProblemBundle> {
+        let q = self.search_query.trim().to_lowercase();
+        problems
+            .iter()
+            .filter(|p| {
+                if let Some(cat) = self.category
+                    && p.meta.category != cat
+                {
+                    return false;
+                }
+                if let Some(diff) = self.difficulty
+                    && p.meta.difficulty != diff
+                {
+                    return false;
+                }
+                if q.is_empty() {
+                    return true;
+                }
+                p.meta.title.to_lowercase().contains(&q)
+                    || p.meta.id.to_lowercase().contains(&q)
+                    || p.slug.to_lowercase().contains(&q)
+                    || p.meta.tags.iter().any(|t| t.to_lowercase().contains(&q))
+            })
+            .collect()
+    }
+}
 
 #[derive(Debug, Default)]
 pub struct LoadReport {

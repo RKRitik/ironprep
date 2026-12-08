@@ -1,12 +1,29 @@
-use prep_core::loader::ProblemRegistry;
-use std::path::Path;
+mod state;
+mod theme;
+mod views;
+
+use gpui::*;
+use gpui_component::Root;
+use views::shell::ShellView;
 
 fn main() {
-    let registry = ProblemRegistry::with_defaults();
-    let report = registry.load_all(Path::new("problems"));
-    println!(
-        "IronPrep core initialized: {} problem(s) loaded, {} issue(s).",
-        report.problems.len(),
-        report.issues.len()
-    );
+    let app = gpui_platform::application();
+    app.run(|cx: &mut App| {
+        gpui_component::init(cx);
+
+        cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(Bounds {
+                    origin: Point::default(),
+                    size: size(px(1280.), px(800.)),
+                })),
+                ..Default::default()
+            },
+            |window, cx| {
+                let view = cx.new(|cx| ShellView::new(window, cx));
+                cx.new(|cx| Root::new(view, window, cx))
+            },
+        )
+        .expect("failed to open IronPrep window");
+    });
 }

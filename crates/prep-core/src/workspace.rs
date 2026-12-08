@@ -32,6 +32,35 @@ impl UserWorkspace {
         &self.root
     }
 
+    pub fn progress_path(&self) -> PathBuf {
+        self.root.join("progress.json")
+    }
+
+    pub fn load_progress(&self) -> Result<ProgressState, PrepError> {
+        let raw = fs::read_to_string(self.progress_path())?;
+        serde_json::from_str(&raw)
+            .map_err(|e| PrepError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))
+    }
+
+    pub fn save_progress(&self, state: &ProgressState) -> Result<(), PrepError> {
+        let raw = serde_json::to_string_pretty(state)
+            .map_err(|e| PrepError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
+        fs::write(self.progress_path(), raw)?;
+        Ok(())
+    }
+
+    pub fn is_solved(&self, problem_id: &str) -> Result<bool, PrepError> {
+        let state = self.load_progress()?;
+        Ok(state.solved.get(problem_id).copied().unwrap_or(false))
+    }
+
+    pub fn mark_solved(&self, problem_id: &str, solved: bool) -> Result<ProgressState, PrepError> {
+        let mut state = self.load_progress()?;
+        state.solved.insert(problem_id.to_string(), solved);
+        self.save_progress(&state)?;
+        Ok(state)
+    }
+
     /// Initializes starter files in `user_workspace/<category>/<slug>/` if they do not exist yet.
     pub fn ensure_starter_files(&self, bundle: &ProblemBundle) -> Result<PathBuf, PrepError> {
         let problem_ws = self

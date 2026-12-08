@@ -37,9 +37,9 @@ Execute these milestones sequentially. Ensure `cargo check --workspace` and `car
 
 ### Milestone 2: GPUI App Shell, Problem Browser & Reading Links
 
-- [ ] Bootstrap GPUI window in `prep-app` using `gpui-component` theme and resizable 3-pane dock (`Sidebar` | `Prompt & Links` | `Active Workspace`).
-- [ ] Build searchable sidebar grouped by category (`DSA`, `SQL & Indexes`, `System Design`) with difficulty badges and completion checkmarks from `user_workspace/progress.json`.
-- [ ] Render `prompt.md` in the middle pane alongside clickable reference link badges wired to `cx.open_url(&link.url)`.
+- [x] Bootstrap GPUI window in `prep-app` using `gpui-component` theme and resizable 3-pane dock (`Sidebar` | `Prompt & Links` | `Active Workspace`).
+- [x] Build searchable sidebar grouped by category (`DSA`, `SQL & Indexes`, `System Design`) with difficulty badges and completion checkmarks from `user_workspace/progress.json`.
+- [x] Render `prompt.md` in the middle pane alongside clickable reference link badges wired to `cx.open_url(&link.url)`.
 
 ### Milestone 3: SQLZoo + Index Query Plan Engine & UI
 
