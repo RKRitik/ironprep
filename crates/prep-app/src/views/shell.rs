@@ -1,5 +1,6 @@
 use crate::state::AppState;
 use crate::theme::toggle_app_theme;
+use crate::views::dsa::DsaPaneView;
 use crate::views::prompt_pane::PromptPaneView;
 use crate::views::sidebar::SidebarView;
 use crate::views::sql::SqlPaneView;
@@ -16,6 +17,7 @@ pub struct ShellView {
     sidebar: Entity<SidebarView>,
     prompt_pane: Entity<PromptPaneView>,
     sql_pane: Entity<SqlPaneView>,
+    dsa_pane: Entity<DsaPaneView>,
 }
 
 impl ShellView {
@@ -24,38 +26,56 @@ impl ShellView {
         let sidebar = cx.new(|cx| SidebarView::new(app_state.clone(), window, cx));
         let prompt_pane = cx.new(|_| PromptPaneView::new(app_state.clone()));
         let sql_pane = cx.new(|cx| SqlPaneView::new(app_state.clone(), window, cx));
+        let dsa_pane = cx.new(|cx| DsaPaneView::new(app_state.clone(), window, cx));
 
         Self {
             app_state,
             sidebar,
             prompt_pane,
             sql_pane,
+            dsa_pane,
         }
     }
 
     fn on_run_active(&mut self, _: &RunActive, window: &mut Window, cx: &mut Context<Self>) {
-        if self
+        let cat = self
             .app_state
             .read(cx)
             .selected_problem()
-            .is_some_and(|b| b.meta.category == Category::Sql)
-        {
-            self.sql_pane.update(cx, |pane, cx| {
-                pane.run_active_query(window, cx);
-            });
+            .map(|b| b.meta.category);
+        match cat {
+            Some(Category::Sql) => {
+                self.sql_pane.update(cx, |pane, cx| {
+                    pane.run_active_query(window, cx);
+                });
+            }
+            Some(Category::Dsa) => {
+                self.dsa_pane.update(cx, |pane, cx| {
+                    pane.run_active_tests(window, cx);
+                });
+            }
+            _ => {}
         }
     }
 
     fn on_save_active(&mut self, _: &SaveActive, _window: &mut Window, cx: &mut Context<Self>) {
-        if self
+        let cat = self
             .app_state
             .read(cx)
             .selected_problem()
-            .is_some_and(|b| b.meta.category == Category::Sql)
-        {
-            self.sql_pane.update(cx, |pane, cx| {
-                pane.save_active_query(cx);
-            });
+            .map(|b| b.meta.category);
+        match cat {
+            Some(Category::Sql) => {
+                self.sql_pane.update(cx, |pane, cx| {
+                    pane.save_active_query(cx);
+                });
+            }
+            Some(Category::Dsa) => {
+                self.dsa_pane.update(cx, |pane, cx| {
+                    pane.save_active_file(cx);
+                });
+            }
+            _ => {}
         }
     }
 
@@ -141,24 +161,19 @@ impl ShellView {
                 .into_any_element();
         };
 
-        if bundle.meta.category == Category::Sql {
-            return self.sql_pane.clone().into_any_element();
+        match bundle.meta.category {
+            Category::Sql => return self.sql_pane.clone().into_any_element(),
+            Category::Dsa => return self.dsa_pane.clone().into_any_element(),
+            Category::SystemDesign => {}
         }
 
-        let (engine_label, workspace_file) = match bundle.meta.category {
-            Category::Dsa => (
-                "DSA Workspace · JS / Java",
-                format!("user_workspace/dsa/{}/Solution.js", bundle.slug),
+        let (engine_label, workspace_file) = (
+            "System Design · MCQs + 2D Canvas",
+            format!(
+                "user_workspace/system-design/{}/design.canvas.json",
+                bundle.slug
             ),
-            Category::Sql => unreachable!(),
-            Category::SystemDesign => (
-                "System Design · MCQs + 2D Canvas",
-                format!(
-                    "user_workspace/system-design/{}/design.canvas.json",
-                    bundle.slug
-                ),
-            ),
-        };
+        );
 
         div()
             .flex()

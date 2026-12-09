@@ -11,6 +11,5 @@ toml = "1.2"
 thiserror = "2"
 rusqlite = { version = "0.43", features = ["bundled"] }
 notify = "9"
-
-[dev-dependencies]
+boa_engine = "0.22"
 tempfile = "3"

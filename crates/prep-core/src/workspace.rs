@@ -1,5 +1,6 @@
 use crate::error::PrepError;
 use crate::model::{ProblemBundle, ProblemContent};
+use crate::runner_dsa::DsaLanguage;
 use crate::runner_sql::starter_sql_for;
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
@@ -109,6 +110,37 @@ impl UserWorkspace {
         fs::create_dir_all(&dir)?;
         let path = dir.join("query.sql");
         fs::write(&path, starter_sql_for(bundle))?;
+        Ok(path)
+    }
+
+    pub fn dsa_dir(&self, slug: &str) -> PathBuf {
+        self.root.join("dsa").join(slug)
+    }
+
+    pub fn dsa_file_path(&self, slug: &str, lang: DsaLanguage) -> PathBuf {
+        self.dsa_dir(slug).join(lang.filename())
+    }
+
+    pub fn reset_dsa_file(
+        &self,
+        bundle: &ProblemBundle,
+        lang: DsaLanguage,
+    ) -> Result<PathBuf, PrepError> {
+        let dir = self.dsa_dir(&bundle.slug);
+        fs::create_dir_all(&dir)?;
+        let path = dir.join(lang.filename());
+        if let ProblemContent::Dsa {
+            starter_js,
+            starter_java,
+            ..
+        } = &bundle.content
+        {
+            let content = match lang {
+                DsaLanguage::JavaScript => starter_js,
+                DsaLanguage::Java => starter_java,
+            };
+            fs::write(&path, content)?;
+        }
         Ok(path)
     }
 }

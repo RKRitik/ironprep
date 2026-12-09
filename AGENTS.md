@@ -53,9 +53,9 @@ Execute these milestones sequentially. Ensure `cargo check --workspace` and `car
 
 ### Milestone 4: JS & Java LeetCode Execution Engine & UI
 
-- [ ] Implement `runner_js.rs` (`boa_engine` + optional `node`) and `runner_java.rs` (`javac` + single-JVM batch `Harness.java`).
-- [ ] Build `dsa_pane.rs` with language switcher (`JavaScript` / `Java`), Tree-sitter highlighted editor, `"Reset to Starter"` button, and test case result tabs showing Input, Expected, Actual, Stdout, and runtime ms.
-- [ ] Wire `notify` watcher so saving `Solution.js` or `Solution.java` in an external IDE triggers live test execution inside the GPUI window.
+- [x] Implement `runner_js.rs` (`boa_engine` + optional `node`) and `runner_java.rs` (`javac` + single-JVM batch `Harness.java`).
+- [x] Build `dsa_pane.rs` with language switcher (`JavaScript` / `Java`), Tree-sitter highlighted editor, `"Reset to Starter"` button, and test case result tabs showing Input, Expected, Actual, Stdout, and runtime ms.
+- [x] Wire `notify` watcher so saving `Solution.js` or `Solution.java` in an external IDE triggers live test execution inside the GPUI window.
 
 ### Milestone 5: System Design MCQs & GPUI 2D Architecture Whiteboard
 
