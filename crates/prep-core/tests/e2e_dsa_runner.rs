@@ -1,5 +1,5 @@
 use prep_core::loader::ProblemRegistry;
-use prep_core::model::{Category, ProblemBundle};
+use prep_core::model::{Category, ProblemBundle, ProblemContent};
 use prep_core::runner_dsa::{
     DsaLanguage, JsBackend, generate_java_harness, run_java_problem, run_js_problem,
 };
@@ -71,10 +71,14 @@ function twoSum(nums, target) {
     return [99, 99];
 }
 "#;
+    let expected_count = match &bundle.content {
+        ProblemContent::Dsa { tests, .. } => tests.len(),
+        _ => panic!("expected DSA problem"),
+    };
     let report = run_js_problem(&bundle, wrong_impl, JsBackend::Boa);
     assert!(!report.all_passed);
     assert_eq!(report.passed_count, 0);
-    assert_eq!(report.total_count, 2);
+    assert_eq!(report.total_count, expected_count);
     assert!(report.cases[0].stdout.contains("checking 9"));
     assert_eq!(report.cases[0].actual_json.as_deref(), Some("[99,99]"));
 }
@@ -147,7 +151,25 @@ function twoSum(nums, target) {
         boa_report.all_passed,
         "expected Boa twoSum to pass, got: {boa_report:#?}"
     );
-    assert_eq!(boa_report.passed_count, 2);
+    assert!(boa_report.total_count >= 7);
+    assert_eq!(boa_report.passed_count, boa_report.total_count);
+
+    // Ensure Math.abs complement bug fails edge cases (element > target & negatives)
+    let abs_bug_two_sum = r#"
+function twoSum(nums, target) {
+    const hash = {};
+    for (let i = 0; i < nums.length; i++) {
+        const rem = Math.abs(target - nums[i]);
+        if (hash[rem] != null) return [hash[rem], i];
+        hash[nums[i]] = i;
+    }
+}
+"#;
+    let abs_bug_report = run_js_problem(&two_sum, abs_bug_two_sum, JsBackend::Boa);
+    assert!(
+        !abs_bug_report.all_passed,
+        "expected Math.abs complement bug to fail edge-case tests"
+    );
 
     // Also test Node.js fallback if `node` is installed on this machine
     let node_report = run_js_problem(&two_sum, valid_two_sum, JsBackend::Node);

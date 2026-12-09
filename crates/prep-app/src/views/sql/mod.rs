@@ -22,7 +22,7 @@ use std::time::Duration;
 
 use results::render_results_panel;
 use schema::render_schema_inspector;
-use table::SqlResultTableDelegate;
+use table::{SqlResultTableDelegate, apply_report_to_table};
 use toolbar::render_toolbar;
 
 pub struct SqlPaneView {
@@ -175,35 +175,7 @@ impl SqlPaneView {
 
     fn refresh_output_table(&mut self, problem_id: &str, cx: &mut Context<Self>) {
         let report = self.results_by_id.get(problem_id).cloned();
-        self.output_table.update(cx, |table, cx| {
-            match report {
-                Some(ref rep) if rep.error.is_none() => {
-                    if rep.user_rows.is_empty() && rep.user_columns.is_empty() {
-                        *table.delegate_mut() =
-                            SqlResultTableDelegate::empty("Query returned 0 columns.");
-                    } else {
-                        let delegate = table.delegate_mut();
-                        delegate.set_data(&rep.user_columns, &rep.user_rows);
-                        if rep.user_rows.is_empty() {
-                            delegate.empty_message =
-                                SharedString::from("Query succeeded and returned 0 rows.");
-                        }
-                    }
-                }
-                Some(ref rep) => {
-                    let msg = rep
-                        .error
-                        .clone()
-                        .unwrap_or_else(|| "Query failed.".to_string());
-                    *table.delegate_mut() = SqlResultTableDelegate::empty(msg);
-                }
-                None => {
-                    *table.delegate_mut() =
-                        SqlResultTableDelegate::empty("Run query to inspect output rows.");
-                }
-            }
-            table.refresh(cx);
-        });
+        apply_report_to_table(&self.output_table, report.as_ref(), cx);
     }
 
     fn poll_external_changes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -353,6 +325,8 @@ impl Render for SqlPaneView {
         };
 
         let report = self.results_by_id.get(&bundle.meta.id).cloned();
+        let split_sizes = self.app_state.read(cx).layout.sql_split_sizes;
+        let state_for_split = self.app_state.clone();
 
         v_flex()
             .size_full()
@@ -369,12 +343,19 @@ impl Render for SqlPaneView {
             .child(
                 div().flex_1().min_h_0().child(
                     v_resizable("sql-editor-results-split")
+                        .on_resize(move |split_state, _, cx| {
+                            let sz = split_state.read(cx).sizes();
+                            if sz.len() == 2 {
+                                let pair = [f32::from(sz[0]), f32::from(sz[1])];
+                                state_for_split.update(cx, |s, _| s.set_sql_split_sizes(pair));
+                            }
+                        })
                         .child(
                             resizable_panel()
-                                .size(px(280.))
-                                .size_range(px(120.)..px(560.))
+                                .size(px(split_sizes[0]))
+                                .size_range(px(120.)..px(680.))
                                 .child(
-                                    div().size_full().p_2().child(
+                                    div().size_full().min_h_0().p_2().child(
                                         Editor::new(&self.editor_state)
                                             .h(relative(1.))
                                             .bordered(false),
@@ -383,8 +364,8 @@ impl Render for SqlPaneView {
                         )
                         .child(
                             resizable_panel()
-                                .size(px(260.))
-                                .size_range(px(140.)..px(600.))
+                                .size(px(split_sizes[1]))
+                                .size_range(px(140.)..px(680.))
                                 .child(render_results_panel(
                                     self.active_tab,
                                     report.as_ref(),

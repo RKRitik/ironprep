@@ -1,3 +1,4 @@
+use crate::shortcuts::{shortcut_run_label, shortcut_save_label};
 use gpui::*;
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::{ActiveTheme, Disableable, Sizable, StyledExt, h_flex};
@@ -28,11 +29,7 @@ pub(super) fn render_toolbar(
     is_running: bool,
     cx: &mut Context<SqlPaneView>,
 ) -> impl IntoElement {
-    let (run_sc, save_sc) = if cfg!(target_os = "macos") {
-        ("Cmd+Enter", "Cmd+S")
-    } else {
-        ("Ctrl+Enter", "Ctrl+S")
-    };
+    let (run_sc, save_sc) = (shortcut_run_label(), shortcut_save_label());
 
     h_flex()
         .justify_between()

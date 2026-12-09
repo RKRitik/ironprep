@@ -1,34 +1,44 @@
+mod shortcuts;
 mod state;
 mod theme;
 mod views;
 
 use gpui::*;
 use gpui_component::{Root, Theme, ThemeMode};
-use views::shell::{RunActive, SaveActive, ShellView};
+use prep_core::layout::load_layout;
+use state::resolve_app_root;
+use views::shell::ShellView;
 
 fn main() {
+    let root_dir = resolve_app_root();
+    let initial_layout = load_layout(&root_dir.join("user_workspace"));
+    let initial_bounds = match initial_layout.window {
+        Some(win) => {
+            let bounds = Bounds {
+                origin: point(px(win.x), px(win.y)),
+                size: size(px(win.width), px(win.height)),
+            };
+            if win.maximized {
+                WindowBounds::Maximized(bounds)
+            } else {
+                WindowBounds::Windowed(bounds)
+            }
+        }
+        None => WindowBounds::Windowed(Bounds {
+            origin: Point::default(),
+            size: size(px(1280.), px(800.)),
+        }),
+    };
+
     let app = gpui_platform::application();
-    app.run(|cx: &mut App| {
+    app.run(move |cx: &mut App| {
         gpui_component::init(cx);
         Theme::change(ThemeMode::Dark, None, cx);
-
-        #[cfg(target_os = "macos")]
-        cx.bind_keys([
-            KeyBinding::new("cmd-enter", RunActive, None),
-            KeyBinding::new("cmd-s", SaveActive, None),
-        ]);
-        #[cfg(not(target_os = "macos"))]
-        cx.bind_keys([
-            KeyBinding::new("ctrl-enter", RunActive, None),
-            KeyBinding::new("ctrl-s", SaveActive, None),
-        ]);
+        shortcuts::init(cx);
 
         cx.open_window(
             WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(Bounds {
-                    origin: Point::default(),
-                    size: size(px(1280.), px(800.)),
-                })),
+                window_bounds: Some(initial_bounds),
                 ..Default::default()
             },
             |window, cx| {

@@ -1,6 +1,8 @@
 use prep_core::error::ConfigIssue;
+use prep_core::layout::{WindowBoundsConfig, WorkspaceLayout, load_layout, save_layout};
 use prep_core::loader::{ProblemFilter, ProblemRegistry};
 use prep_core::model::{Category, Difficulty, ProblemBundle};
+use prep_core::scratchpad::{ScratchpadDocument, load_scratchpad, save_scratchpad};
 use prep_core::workspace::{ProgressState, UserWorkspace};
 use std::path::{Path, PathBuf};
 
@@ -12,6 +14,7 @@ pub struct AppState {
     pub selected_problem_id: Option<String>,
     pub workspace: Option<UserWorkspace>,
     pub progress: ProgressState,
+    pub layout: WorkspaceLayout,
 }
 
 /// Resolves the IronPrep repository/data root (`<root>/problems`) so launching the
@@ -66,11 +69,13 @@ impl AppState {
         let report = registry.load_all(&root_dir.join("problems"));
         let selected_problem_id = report.problems.first().map(|p| p.meta.id.clone());
 
-        let workspace = UserWorkspace::new(root_dir.join("user_workspace")).ok();
+        let ws_dir = root_dir.join("user_workspace");
+        let workspace = UserWorkspace::new(&ws_dir).ok();
         let progress = workspace
             .as_ref()
             .and_then(|ws| ws.load_progress().ok())
             .unwrap_or_default();
+        let layout = load_layout(&ws_dir);
 
         if let (Some(ws), Some(first)) = (&workspace, report.problems.first()) {
             let _ = ws.ensure_starter_files(first);
@@ -84,6 +89,7 @@ impl AppState {
             selected_problem_id,
             workspace,
             progress,
+            layout,
         }
     }
 
@@ -134,5 +140,87 @@ impl AppState {
             return;
         }
         self.progress.solved.insert(id.to_string(), solved);
+    }
+
+    pub fn save_layout(&self) {
+        let ws_dir = self.root_dir.join("user_workspace");
+        let _ = save_layout(&ws_dir, &self.layout);
+    }
+
+    pub fn set_zoom(&mut self, zoom: f32) {
+        self.layout.zoom = zoom;
+        self.layout = self.layout.clone().sanitized();
+        self.save_layout();
+    }
+
+    pub fn set_window_bounds(&mut self, bounds: WindowBoundsConfig) {
+        if self.layout.window == Some(bounds) {
+            return;
+        }
+        self.layout.window = Some(bounds);
+        self.layout = self.layout.clone().sanitized();
+        self.save_layout();
+    }
+
+    pub fn set_pane_sizes(&mut self, sizes: [f32; 3]) {
+        if self.layout.pane_sizes == sizes {
+            return;
+        }
+        self.layout.pane_sizes = sizes;
+        self.layout = self.layout.clone().sanitized();
+        self.save_layout();
+    }
+
+    pub fn move_pane(&mut self, from_ix: usize, to_ix: usize) -> bool {
+        if self.layout.move_pane(from_ix, to_ix) {
+            self.save_layout();
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn set_sql_split_sizes(&mut self, sizes: [f32; 2]) {
+        if self.layout.sql_split_sizes == sizes {
+            return;
+        }
+        self.layout.sql_split_sizes = sizes;
+        self.layout = self.layout.clone().sanitized();
+        self.save_layout();
+    }
+
+    pub fn set_dsa_split_sizes(&mut self, sizes: [f32; 2]) {
+        if self.layout.dsa_split_sizes == sizes {
+            return;
+        }
+        self.layout.dsa_split_sizes = sizes;
+        self.layout = self.layout.clone().sanitized();
+        self.save_layout();
+    }
+
+    pub fn set_prompt_split_sizes(&mut self, sizes: [f32; 2]) {
+        if self.layout.prompt_split_sizes == sizes {
+            return;
+        }
+        self.layout.prompt_split_sizes = sizes;
+        self.layout = self.layout.clone().sanitized();
+        self.save_layout();
+    }
+
+    pub fn load_scratchpad_for(&self, slug: &str) -> ScratchpadDocument {
+        load_scratchpad(&self.root_dir.join("user_workspace"), slug)
+    }
+
+    pub fn save_scratchpad_for(&self, slug: &str, doc: &ScratchpadDocument) {
+        let _ = save_scratchpad(&self.root_dir.join("user_workspace"), slug, doc);
+    }
+
+    pub fn reset_layout(&mut self) {
+        let window = self.layout.window;
+        self.layout = WorkspaceLayout {
+            window,
+            ..WorkspaceLayout::default()
+        };
+        self.save_layout();
     }
 }

@@ -1,12 +1,11 @@
 mod results;
+mod toolbar;
 
 use crate::state::AppState;
-use gpui::prelude::FluentBuilder;
 use gpui::*;
-use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::input::{Editor, EditorState, InputEvent};
 use gpui_component::resizable::{resizable_panel, v_resizable};
-use gpui_component::{ActiveTheme, Disableable, Sizable, h_flex, v_flex};
+use gpui_component::{ActiveTheme, v_flex};
 use prep_core::model::{Category, ProblemBundle};
 use prep_core::runner_dsa::{
     DsaLanguage, DsaRunReport, JsBackend, run_java_problem, run_js_problem,
@@ -18,6 +17,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use results::render_results_panel;
+use toolbar::render_toolbar;
 
 pub struct DsaPaneView {
     app_state: Entity<AppState>,
@@ -290,98 +290,6 @@ impl DsaPaneView {
         self.status_note = Some("Reloaded from external save".to_string());
         self.run_active_tests(window, cx);
     }
-
-    fn render_toolbar(&self, cx: &mut Context<Self>) -> impl IntoElement {
-        let (run_sc, save_sc) = if cfg!(target_os = "macos") {
-            ("Cmd+Enter", "Cmd+S")
-        } else {
-            ("Ctrl+Enter", "Ctrl+S")
-        };
-        let is_js = self.language == DsaLanguage::JavaScript;
-
-        h_flex()
-            .justify_between()
-            .h(px(40.))
-            .px_3()
-            .bg(cx.theme().title_bar)
-            .border_b_1()
-            .border_color(cx.theme().border)
-            .child(
-                h_flex()
-                    .gap_1p5()
-                    .child(
-                        Button::new("dsa-lang-js")
-                            .label("JavaScript")
-                            .xsmall()
-                            .map(|b| if is_js { b.primary() } else { b.ghost() })
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.switch_language(DsaLanguage::JavaScript, window, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("dsa-lang-java")
-                            .label("Java")
-                            .xsmall()
-                            .map(|b| if !is_js { b.primary() } else { b.ghost() })
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.switch_language(DsaLanguage::Java, window, cx);
-                            })),
-                    )
-                    .when_some(self.status_note.as_ref(), |row, note| {
-                        row.child(
-                            div()
-                                .text_xs()
-                                .text_color(cx.theme().muted_foreground)
-                                .child(note.clone()),
-                        )
-                    }),
-            )
-            .child(
-                h_flex()
-                    .gap_1p5()
-                    .child(
-                        Button::new("dsa-reset-btn")
-                            .label("Reset Starter")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.reset_to_starter(window, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("dsa-ext-btn")
-                            .label("Open Folder")
-                            .ghost()
-                            .xsmall()
-                            .on_click(cx.listener(|this, _, _, _| {
-                                this.open_external_folder();
-                            })),
-                    )
-                    .child(
-                        Button::new("dsa-save-btn")
-                            .label(format!("Save ({save_sc})"))
-                            .outline()
-                            .xsmall()
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.save_active_file(cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("dsa-run-btn")
-                            .label(if self.is_running {
-                                "Running...".to_string()
-                            } else {
-                                format!("Run ({run_sc})")
-                            })
-                            .primary()
-                            .xsmall()
-                            .disabled(self.is_running)
-                            .on_click(cx.listener(|this, _, window, cx| {
-                                this.run_active_tests(window, cx);
-                            })),
-                    ),
-            )
-    }
 }
 
 fn same_file(a: &Path, b: &Path) -> bool {
@@ -395,29 +303,44 @@ impl Render for DsaPaneView {
             .active_dsa_bundle(cx)
             .map(|b| (b.meta.id, self.language));
         let report = key.as_ref().and_then(|k| self.results_by_key.get(k));
+        let split_sizes = self.app_state.read(cx).layout.dsa_split_sizes;
+        let state_for_split = self.app_state.clone();
 
         v_flex()
             .size_full()
             .min_h_0()
             .bg(cx.theme().background)
-            .child(self.render_toolbar(cx))
+            .child(render_toolbar(
+                self.language,
+                self.is_running,
+                self.status_note.as_deref(),
+                cx,
+            ))
             .child(
                 div().flex_1().min_h_0().child(
                     v_resizable("dsa-workspace-split")
+                        .on_resize(move |split_state, _, cx| {
+                            let sz = split_state.read(cx).sizes();
+                            if sz.len() == 2 {
+                                let pair = [f32::from(sz[0]), f32::from(sz[1])];
+                                state_for_split.update(cx, |s, _| s.set_dsa_split_sizes(pair));
+                            }
+                        })
                         .child(
                             resizable_panel()
-                                .size(px(360.))
+                                .size(px(split_sizes[0]))
                                 .size_range(px(180.)..px(680.))
                                 .child(
-                                    div()
-                                        .size_full()
-                                        .p_2()
-                                        .child(Editor::new(&self.editor_state)),
+                                    div().size_full().min_h_0().p_2().child(
+                                        Editor::new(&self.editor_state)
+                                            .h(relative(1.))
+                                            .bordered(false),
+                                    ),
                                 ),
                         )
                         .child(
                             resizable_panel()
-                                .size(px(280.))
+                                .size(px(split_sizes[1]))
                                 .size_range(px(140.)..px(540.))
                                 .child(render_results_panel(self.active_case, report, cx)),
                         ),

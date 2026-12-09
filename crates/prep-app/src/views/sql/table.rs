@@ -2,7 +2,43 @@ use gpui::prelude::FluentBuilder;
 use gpui::*;
 use gpui_component::table::{Column, TableDelegate, TableState};
 use gpui_component::{ActiveTheme, h_flex};
-use prep_core::runner_sql::SqlCell;
+use prep_core::runner_sql::{SqlCell, SqlRunReport};
+
+pub fn apply_report_to_table(
+    output_table: &Entity<TableState<SqlResultTableDelegate>>,
+    report: Option<&SqlRunReport>,
+    cx: &mut App,
+) {
+    output_table.update(cx, |table, cx| {
+        match report {
+            Some(rep) if rep.error.is_none() => {
+                if rep.user_rows.is_empty() && rep.user_columns.is_empty() {
+                    *table.delegate_mut() =
+                        SqlResultTableDelegate::empty("Query returned 0 columns.");
+                } else {
+                    let delegate = table.delegate_mut();
+                    delegate.set_data(&rep.user_columns, &rep.user_rows);
+                    if rep.user_rows.is_empty() {
+                        delegate.empty_message =
+                            SharedString::from("Query succeeded and returned 0 rows.");
+                    }
+                }
+            }
+            Some(rep) => {
+                let msg = rep
+                    .error
+                    .clone()
+                    .unwrap_or_else(|| "Query failed.".to_string());
+                *table.delegate_mut() = SqlResultTableDelegate::empty(msg);
+            }
+            None => {
+                *table.delegate_mut() =
+                    SqlResultTableDelegate::empty("Run query to inspect output rows.");
+            }
+        }
+        table.refresh(cx);
+    });
+}
 
 pub struct SqlResultTableDelegate {
     columns: Vec<Column>,

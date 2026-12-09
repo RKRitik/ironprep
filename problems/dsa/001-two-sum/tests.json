@@ -8,5 +8,30 @@
     "name": "Duplicate values",
     "args": [[3, 3], 6],
     "expected": [0, 1]
+  },
+  {
+    "name": "Non-zero starting index",
+    "args": [[3, 2, 4], 6],
+    "expected": [1, 2]
+  },
+  {
+    "name": "Element larger than target",
+    "args": [[2, 5, 1], 3],
+    "expected": [0, 2]
+  },
+  {
+    "name": "Negative and positive canceling to zero",
+    "args": [[-3, 4, 3, 90], 0],
+    "expected": [0, 2]
+  },
+  {
+    "name": "All negative numbers",
+    "args": [[-1, -2, -3, -4, -5], -8],
+    "expected": [2, 4]
+  },
+  {
+    "name": "Duplicate zeroes",
+    "args": [[0, 4, 3, 0], 0],
+    "expected": [0, 3]
   }
 ]
