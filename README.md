@@ -23,6 +23,12 @@ Download an x64 build for [Windows or Linux from GitHub Releases](https://github
 
 The problem bank is included with the app and can be refreshed from the sidebar without installing a new app build.
 
+## Releases
+
+IronPrep uses Conventional Commits to prepare releases. A `fix:` commit bumps the patch version; a `feat:` commit bumps the minor version. A breaking change (marked with `!` or a `BREAKING CHANGE:` footer) also bumps the minor version while IronPrep is below `1.0.0`. Documentation and maintenance commits do not trigger a release.
+
+When changes are ready, GitHub Actions opens or updates a release pull request with the version and changelog. Merging that pull request creates the GitHub Release and attaches the Windows and Linux builds.
+
 ## Build from source
 
 You will need the Rust stable toolchain. On Windows, use the MSVC toolchain and install the Windows SDK. Java problems require a JDK with `javac` available on `PATH`. JavaScript runs in the embedded Boa engine; Node.js can be used as a fallback.
