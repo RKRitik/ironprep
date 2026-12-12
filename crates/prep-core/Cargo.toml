@@ -1,4 +1,4 @@
-[package]
+﻿[package]
 name = "prep-core"
 version.workspace = true
 edition.workspace = true
@@ -13,3 +13,7 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 notify = "9"
 boa_engine = "0.22"
 tempfile = "3"
+include_dir = "0.7"
+dirs = "6"
+ureq = { version = "2.12", features = ["json", "tls"] }
+zip = { version = "2.2", default-features = false, features = ["deflate"] }

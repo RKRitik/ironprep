@@ -8,6 +8,33 @@ See also:
 
 ---
 
+## Screenshots
+
+> Add screenshots to `docs/screenshots/` and they will render here.
+
+| Problem Browser & Workspace | SQL / DSA Workspace |
+|---|---|
+| ![IronPrep main workspace](docs/screenshots/workspace.png) | ![IronPrep SQL workspace](docs/screenshots/sql-workspace.png) |
+
+---
+
+## Where Things Are Stored (Single-EXE Friendly)
+
+IronPrep works from a single executable — no repo checkout required.
+
+| Data | Location |
+|---|---|
+| Progress, solution code, SQL, canvas, layout | `%LOCALAPPDATA%\IronPrep\user_workspace\` (platform data dir on Linux/macOS) |
+| Built-in problem bank | Embedded in the binary, extracted to `%LOCALAPPDATA%\IronPrep\bundled-problems\<version>\` on first run |
+| GitHub-synced problem bank | `%LOCALAPPDATA%\IronPrep\synced-problems\` (used automatically when present) |
+| Local problem override | `IRONPREP_HOME\problems\` or a `problems/` folder next to the executable / cwd |
+
+Resolution order: **local override → GitHub-synced pack → bundled pack**.
+
+Click **Sync problems** in the sidebar to pull the latest `problems/` folder from the public GitHub repo without rebuilding the exe. User state always stays under the app-data `user_workspace/`, except in portable mode (if a `user_workspace/` folder exists next to the exe or cwd it is used instead).
+
+---
+
 ## Workspace & Directory Layout
 
 ```text

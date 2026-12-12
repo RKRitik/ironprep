@@ -6,12 +6,20 @@ mod views;
 use gpui::*;
 use gpui_component::{Root, Theme, ThemeMode};
 use prep_core::layout::load_layout;
-use state::resolve_app_root;
+use prep_core::storage::resolve_paths;
 use views::shell::ShellView;
 
 fn main() {
-    let root_dir = resolve_app_root();
-    let initial_layout = load_layout(&root_dir.join("user_workspace"));
+    let paths = resolve_paths().ok();
+    let user_ws_dir = paths
+        .as_ref()
+        .map(|p| p.user_workspace_dir.clone())
+        .unwrap_or_else(|| {
+            std::env::current_dir()
+                .unwrap_or_else(|_| std::path::PathBuf::from("."))
+                .join("user_workspace")
+        });
+    let initial_layout = load_layout(&user_ws_dir);
     let initial_bounds = match initial_layout.window {
         Some(win) => {
             let bounds = Bounds {

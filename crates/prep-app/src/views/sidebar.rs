@@ -117,7 +117,7 @@ impl SidebarView {
         if is_selected {
             btn.primary()
         } else {
-            btn.ghost()
+            btn.outline()
         }
     }
 }
@@ -129,12 +129,15 @@ impl Render for SidebarView {
             active_diff,
             active_tag,
             available_tags,
+            tags_expanded,
             due_only,
             due_count,
             selected_id,
             issues_count,
             total_count,
-            root_display,
+            workspace_display,
+            source_label,
+            sync_status,
             rows,
         ) = {
             let state = self.app_state.read(cx);
@@ -155,12 +158,15 @@ impl Render for SidebarView {
                 state.filter.difficulty,
                 state.filter.tag.clone(),
                 state.available_tags(),
+                state.tags_expanded,
                 state.due_only,
                 state.due_count(),
                 state.selected_problem_id.clone(),
                 state.issues.len(),
                 state.problems.len(),
-                state.root_dir.display().to_string(),
+                state.user_workspace_dir.display().to_string(),
+                state.content_source_label().to_string(),
+                state.sync_status.clone(),
                 rows,
             )
         };
@@ -180,6 +186,38 @@ impl Render for SidebarView {
             .border_color(cx.theme().border)
             .p_3()
             .gap_3()
+            .child({
+                let source_status = if sync_status.is_empty() {
+                    source_label.clone()
+                } else {
+                    format!("{source_label} · {sync_status}")
+                };
+                let state_handle = self.app_state.clone();
+                div()
+                    .px_2()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap_2()
+                    .child(
+                        Button::new("sync-problems")
+                            .label("Sync problems")
+                            .xsmall()
+                            .ghost()
+                            .on_click(move |_, _, cx| {
+                                state_handle.update(cx, |state, cx| {
+                                    state.sync_problems_from_github();
+                                    cx.notify();
+                                });
+                            }),
+                    )
+                    .child(
+                        div()
+                            .text_xs()
+                            .text_color(cx.theme().muted_foreground)
+                            .child(source_status),
+                    )
+            })
             .when(issues_count > 0, |this| {
                 this.child(
                     div()
@@ -235,15 +273,82 @@ impl Render for SidebarView {
                     }),
             )
             .when(!available_tags.is_empty(), |this| {
+                let state_handle = self.app_state.clone();
+                let toggle_label = match active_tag.as_deref() {
+                    Some(tag) => format!("Tag: {tag}"),
+                    None => format!("Tags ({})", available_tags.len()),
+                };
+                let toggle_label = if tags_expanded {
+                    format!("{toggle_label}  ▴")
+                } else {
+                    format!("{toggle_label}  ▾")
+                };
+                let toggle = Button::new("toggle-tags")
+                    .label(toggle_label)
+                    .xsmall()
+                    .ghost()
+                    .on_click(move |_, _, cx| {
+                        state_handle.update(cx, |state, cx| {
+                            state.toggle_tags_expanded();
+                            cx.notify();
+                        });
+                    });
+
+                let clear = active_tag.as_ref().map(|_| {
+                    let state_handle = self.app_state.clone();
+                    Button::new("clear-tag")
+                        .label("Clear")
+                        .xsmall()
+                        .ghost()
+                        .on_click(move |_, _, cx| {
+                            state_handle.update(cx, |state, cx| {
+                                state.set_tag_filter(None);
+                                cx.notify();
+                            });
+                        })
+                });
+
                 this.child(
                     div()
                         .flex()
-                        .flex_wrap()
+                        .flex_col()
                         .gap_1()
-                        .child(self.render_tag_row("All Tags", None, active_tag.as_deref()))
-                        .children(available_tags.iter().map(|tag| {
-                            self.render_tag_row(tag, Some(tag.clone()), active_tag.as_deref())
-                        })),
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap_1()
+                                .child(toggle)
+                                .children(clear),
+                        )
+                        .when(tags_expanded, |this| {
+                            this.child(
+                                div()
+                                    .id("sidebar-tag-list")
+                                    .flex()
+                                    .flex_wrap()
+                                    .gap_1()
+                                    .p_2()
+                                    .rounded(cx.theme().radius)
+                                    .border_1()
+                                    .border_color(cx.theme().border)
+                                    .bg(cx.theme().secondary)
+                                    .max_h(px(140.))
+                                    .overflow_y_scrollbar()
+                                    .child(self.render_tag_row(
+                                        "All Tags",
+                                        None,
+                                        active_tag.as_deref(),
+                                    ))
+                                    .children(available_tags.iter().map(|tag| {
+                                        self.render_tag_row(
+                                            tag,
+                                            Some(tag.clone()),
+                                            active_tag.as_deref(),
+                                        )
+                                    })),
+                            )
+                        }),
                 )
             })
             .child(
@@ -257,7 +362,9 @@ impl Render for SidebarView {
                     .overflow_y_scrollbar()
                     .when(rows.is_empty(), |this| {
                         let msg = if total_count == 0 {
-                            format!("No problems found in {root_display}/problems")
+                            format!(
+                                "No problems found. Set IRONPREP_HOME or place a problems/ folder next to the app. (workspace: {workspace_display})"
+                            )
                         } else {
                             "No problems match the current filter.".to_string()
                         };

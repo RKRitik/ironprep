@@ -2,13 +2,18 @@ use prep_core::error::ConfigIssue;
 use prep_core::layout::{WindowBoundsConfig, WorkspaceLayout, load_layout, save_layout};
 use prep_core::loader::{ProblemFilter, ProblemRegistry, collect_available_tags};
 use prep_core::model::{Category, Difficulty, ProblemBundle};
+use prep_core::problem_sync;
 use prep_core::scratchpad::{ScratchpadDocument, load_scratchpad, save_scratchpad};
 use prep_core::spaced_repetition::{SolvedRecord, is_due_for_review, now_epoch_secs};
+use prep_core::storage::{AppPaths, ContentSource, resolve_paths};
 use prep_core::workspace::{ProgressState, UserWorkspace};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub struct AppState {
-    pub root_dir: PathBuf,
+    pub problems_dir: PathBuf,
+    pub user_workspace_dir: PathBuf,
+    pub content_source: ContentSource,
+    pub sync_status: String,
     pub problems: Vec<ProblemBundle>,
     pub issues: Vec<ConfigIssue>,
     pub filter: ProblemFilter,
@@ -17,74 +22,44 @@ pub struct AppState {
     pub progress: ProgressState,
     pub layout: WorkspaceLayout,
     pub due_only: bool,
-}
-
-/// Resolves the IronPrep repository/data root (`<root>/problems`) so launching the
-/// binary from `target/release/`, `~/.cargo/bin`, or Explorer still finds `problems/`.
-pub fn resolve_app_root() -> PathBuf {
-    if let Some(env_home) = std::env::var_os("IRONPREP_HOME") {
-        let candidate = PathBuf::from(env_home);
-        if candidate.join("problems").is_dir() {
-            return candidate;
-        }
-    }
-
-    if let Ok(cwd) = std::env::current_dir()
-        && let Some(found) = find_problems_ancestor(&cwd)
-    {
-        return found;
-    }
-
-    if let Ok(exe) = std::env::current_exe()
-        && let Some(exe_dir) = exe.parent()
-        && let Some(found) = find_problems_ancestor(exe_dir)
-    {
-        return found;
-    }
-
-    if let Some(manifest_root) = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(|p| p.parent())
-        && manifest_root.join("problems").is_dir()
-    {
-        return manifest_root.to_path_buf();
-    }
-
-    std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."))
-}
-
-fn find_problems_ancestor(start: &Path) -> Option<PathBuf> {
-    start
-        .ancestors()
-        .find(|dir| dir.join("problems").is_dir())
-        .map(Path::to_path_buf)
+    pub tags_expanded: bool,
 }
 
 impl AppState {
     pub fn load_default() -> Self {
-        let root_dir = resolve_app_root();
-        Self::load_from_root(root_dir)
+        let paths = resolve_paths().unwrap_or_else(|_| {
+            let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+            AppPaths {
+                problems_dir: cwd.join("problems"),
+                user_workspace_dir: cwd.join("user_workspace"),
+                source: ContentSource::ExternalDir,
+                synced_problems_dir: cwd.join("synced-problems"),
+            }
+        });
+        Self::load_from_paths(paths)
     }
 
-    pub fn load_from_root(root_dir: PathBuf) -> Self {
+    pub fn load_from_paths(paths: AppPaths) -> Self {
         let registry = ProblemRegistry::with_defaults();
-        let report = registry.load_all(&root_dir.join("problems"));
+        let report = registry.load_all(&paths.problems_dir);
         let selected_problem_id = report.problems.first().map(|p| p.meta.id.clone());
 
-        let ws_dir = root_dir.join("user_workspace");
-        let workspace = UserWorkspace::new(&ws_dir).ok();
+        let workspace = UserWorkspace::new(&paths.user_workspace_dir).ok();
         let progress = workspace
             .as_ref()
             .and_then(|ws| ws.load_progress().ok())
             .unwrap_or_default();
-        let layout = load_layout(&ws_dir);
+        let layout = load_layout(&paths.user_workspace_dir);
 
         if let (Some(ws), Some(first)) = (&workspace, report.problems.first()) {
             let _ = ws.ensure_starter_files(first);
         }
 
-        Self {
-            root_dir,
+        let state = Self {
+            problems_dir: paths.problems_dir,
+            user_workspace_dir: paths.user_workspace_dir,
+            content_source: paths.source,
+            sync_status: String::new(),
             problems: report.problems,
             issues: report.issues,
             filter: ProblemFilter::default(),
@@ -93,6 +68,65 @@ impl AppState {
             progress,
             layout,
             due_only: false,
+            tags_expanded: false,
+        };
+
+        // Refresh the problem bank in the background when not running from a local repo.
+        if state.content_source != ContentSource::ExternalDir {
+            std::thread::spawn(|| {
+                let _ = problem_sync::sync_problems_from_github();
+            });
+        }
+
+        state
+    }
+
+    pub fn content_source_label(&self) -> &'static str {
+        self.content_source.label()
+    }
+
+    pub fn sync_problems_from_github(&mut self) {
+        self.sync_status = "Syncing...".to_string();
+        match problem_sync::sync_problems_from_github() {
+            Ok(report) => {
+                let short = if report.commit_sha.len() > 7 {
+                    &report.commit_sha[..7]
+                } else {
+                    &report.commit_sha
+                };
+                self.sync_status = if report.updated {
+                    format!("Synced {short}")
+                } else {
+                    "Up to date".to_string()
+                };
+                if self.content_source != ContentSource::ExternalDir {
+                    self.problems_dir = report.problems_dir;
+                    self.content_source = ContentSource::SyncedGitHub;
+                    self.reload_problems();
+                }
+            }
+            Err(err) => {
+                self.sync_status = format!("Sync failed: {err}");
+            }
+        }
+    }
+
+    pub fn reload_problems(&mut self) {
+        let registry = ProblemRegistry::with_defaults();
+        let report = registry.load_all(&self.problems_dir);
+        let selected = self.selected_problem_id.clone();
+        self.problems = report.problems;
+        self.issues = report.issues;
+        let has_selected = selected
+            .as_ref()
+            .is_some_and(|id| self.problems.iter().any(|p| &p.meta.id == id));
+        if !has_selected {
+            self.selected_problem_id = self.problems.first().map(|p| p.meta.id.clone());
+        }
+        if let (Some(ws), Some(sel)) = (&self.workspace, self.selected_problem_id.clone())
+            && let Some(bundle) = self.problems.iter().find(|p| p.meta.id == sel)
+        {
+            let _ = ws.ensure_starter_files(bundle);
         }
     }
 
@@ -186,6 +220,10 @@ impl AppState {
         self.due_only = !self.due_only;
     }
 
+    pub fn toggle_tags_expanded(&mut self) {
+        self.tags_expanded = !self.tags_expanded;
+    }
+
     pub fn solved_record(&self, id: &str) -> Option<&SolvedRecord> {
         self.progress.records.get(id)
     }
@@ -226,8 +264,7 @@ impl AppState {
     }
 
     pub fn save_layout(&self) {
-        let ws_dir = self.root_dir.join("user_workspace");
-        let _ = save_layout(&ws_dir, &self.layout);
+        let _ = save_layout(&self.user_workspace_dir, &self.layout);
     }
 
     pub fn set_zoom(&mut self, zoom: f32) {
@@ -291,11 +328,11 @@ impl AppState {
     }
 
     pub fn load_scratchpad_for(&self, slug: &str) -> ScratchpadDocument {
-        load_scratchpad(&self.root_dir.join("user_workspace"), slug)
+        load_scratchpad(&self.user_workspace_dir, slug)
     }
 
     pub fn save_scratchpad_for(&self, slug: &str, doc: &ScratchpadDocument) {
-        let _ = save_scratchpad(&self.root_dir.join("user_workspace"), slug, doc);
+        let _ = save_scratchpad(&self.user_workspace_dir, slug, doc);
     }
 
     pub fn reset_layout(&mut self) {
