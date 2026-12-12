@@ -34,8 +34,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
+      release_created: ${{ steps.release.outputs.releases_created }}
+      tag_name: ${{ steps.release.outputs['crates/prep-app--tag_name'] || steps.release.outputs['crates/prep-core--tag_name'] || steps.release.outputs.tag_name }}
     steps:
       - uses: actions/checkout@v4
         with:
