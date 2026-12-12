@@ -1,5 +1,6 @@
 use crate::state::AppState;
 use crate::views::scratchpad::ScratchpadView;
+use crate::views::study_aids::StudyAidView;
 use gpui::prelude::FluentBuilder;
 use gpui::*;
 use gpui_component::button::Button;
@@ -14,14 +15,17 @@ use prep_core::model::{Difficulty, ProblemBundle};
 pub struct PromptPaneView {
     app_state: Entity<AppState>,
     scratchpad: Entity<ScratchpadView>,
+    study_aids: Entity<StudyAidView>,
 }
 
 impl PromptPaneView {
     pub fn new(app_state: Entity<AppState>, cx: &mut Context<Self>) -> Self {
         let scratchpad = cx.new(|cx| ScratchpadView::new(app_state.clone(), cx));
+        let study_aids = cx.new(|_| StudyAidView::new(app_state.clone()));
         Self {
             app_state,
             scratchpad,
+            study_aids,
         }
     }
 
@@ -149,6 +153,7 @@ impl PromptPaneView {
                     .selectable(true),
                 ),
             )
+            .child(self.study_aids.clone())
             .into_any_element()
     }
 }

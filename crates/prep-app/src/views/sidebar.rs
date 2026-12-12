@@ -13,6 +13,7 @@ struct SidebarRow {
     category: Category,
     difficulty: Difficulty,
     solved: bool,
+    due_for_review: bool,
 }
 
 pub struct SidebarView {
@@ -93,11 +94,49 @@ impl SidebarView {
             btn.ghost()
         }
     }
+    fn render_tag_row(
+        &self,
+        label: &str,
+        target: Option<String>,
+        active: Option<&str>,
+    ) -> impl IntoElement {
+        let is_selected = target.as_deref() == active;
+        let state_handle = self.app_state.clone();
+        let id = SharedString::from(format!("tag-filter-{label}"));
+        let btn = Button::new(id)
+            .label(label.to_string())
+            .xsmall()
+            .on_click(move |_, _, cx| {
+                let next = target.clone();
+                state_handle.update(cx, |state, cx| {
+                    state.set_tag_filter(next);
+                    cx.notify();
+                });
+            });
+
+        if is_selected {
+            btn.primary()
+        } else {
+            btn.ghost()
+        }
+    }
 }
 
 impl Render for SidebarView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let (active_cat, active_diff, selected_id, issues_count, total_count, root_display, rows) = {
+        let (
+            active_cat,
+            active_diff,
+            active_tag,
+            available_tags,
+            due_only,
+            due_count,
+            selected_id,
+            issues_count,
+            total_count,
+            root_display,
+            rows,
+        ) = {
             let state = self.app_state.read(cx);
             let rows: Vec<SidebarRow> = state
                 .filtered_problems()
@@ -108,11 +147,16 @@ impl Render for SidebarView {
                     category: b.meta.category,
                     difficulty: b.meta.difficulty,
                     solved: state.is_solved(&b.meta.id),
+                    due_for_review: state.is_due_for_review(&b.meta.id),
                 })
                 .collect();
             (
                 state.filter.category,
                 state.filter.difficulty,
+                state.filter.tag.clone(),
+                state.available_tags(),
+                state.due_only,
+                state.due_count(),
                 state.selected_problem_id.clone(),
                 state.issues.len(),
                 state.problems.len(),
@@ -175,8 +219,33 @@ impl Render for SidebarView {
                         Some(Difficulty::Medium),
                         active_diff,
                     ))
-                    .child(self.render_difficulty_row("Hard", Some(Difficulty::Hard), active_diff)),
+                    .child(self.render_difficulty_row("Hard", Some(Difficulty::Hard), active_diff))
+                    .child({
+                        let state_handle = self.app_state.clone();
+                        let btn = Button::new("filter-due-btn")
+                            .label(format!("Due ({due_count})"))
+                            .xsmall()
+                            .on_click(move |_, _, cx| {
+                                state_handle.update(cx, |state, cx| {
+                                    state.toggle_due_only();
+                                    cx.notify();
+                                });
+                            });
+                        if due_only { btn.primary() } else { btn.ghost() }
+                    }),
             )
+            .when(!available_tags.is_empty(), |this| {
+                this.child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_1()
+                        .child(self.render_tag_row("All Tags", None, active_tag.as_deref()))
+                        .children(available_tags.iter().map(|tag| {
+                            self.render_tag_row(tag, Some(tag.clone()), active_tag.as_deref())
+                        })),
+                )
+            })
             .child(
                 div()
                     .id("sidebar-problem-list")
@@ -287,9 +356,23 @@ impl Render for SidebarView {
                                         )
                                         .child(
                                             div()
-                                                .text_xs()
-                                                .text_color(diff_color)
-                                                .child(diff_label),
+                                                .flex()
+                                                .items_center()
+                                                .gap_1p5()
+                                                .when(row.due_for_review, |el| {
+                                                    el.child(
+                                                        div()
+                                                            .text_xs()
+                                                            .text_color(cx.theme().warning)
+                                                            .child("↻"),
+                                                    )
+                                                })
+                                                .child(
+                                                    div()
+                                                        .text_xs()
+                                                        .text_color(diff_color)
+                                                        .child(diff_label),
+                                                ),
                                         )
                                 })),
                         )

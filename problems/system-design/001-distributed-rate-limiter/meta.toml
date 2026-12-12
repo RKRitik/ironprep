@@ -3,6 +3,18 @@ title = "Distributed Rate Limiter"
 category = "system-design"
 difficulty = "medium"
 tags = ["rate-limiting", "redis", "api-gateway"]
+hints = [
+  "Per-node memory cannot enforce a global quota when traffic is load-balanced across 40+ gateways.",
+  "Use a Redis Lua script (EVALSHA) for atomic token-bucket check-and-decrement, sharded by user/API key."
+]
+pseudocode = """
+on request(key, cost):
+    tokens, last_ts = redis.evalsha(TOKEN_BUCKET_LUA, key, now, capacity, refill_rate)
+    if tokens >= cost:
+        allow()
+    else:
+        return 429 Too Many Requests (Retry-After)
+"""
 
 [[links]]
 title = "Stripe Engineering — Scaling Your API with Rate Limiters"

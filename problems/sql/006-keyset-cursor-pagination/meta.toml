@@ -1,0 +1,31 @@
+id = "sql-006"
+title = "Keyset Cursor Pagination & Sort Elimination"
+category = "sql"
+difficulty = "medium"
+tags = ["indexing", "pagination", "b-tree", "order-by"]
+hints = [
+  "OFFSET N still scans and discards N rows. Keyset pagination seeks directly using the previous page's last (created_at, id).",
+  "Create a composite index on events (created_at DESC, id DESC) so SQLite reads the top 5 rows in index order without a temp B-tree sort."
+]
+pseudocode = """
+CREATE INDEX idx_events_created_id ON events (created_at DESC, id DESC);
+-- @QUERY
+SELECT id, created_at, kind
+FROM events
+WHERE (created_at, id) < (19500, 19500)
+ORDER BY created_at DESC, id DESC
+LIMIT 5;
+"""
+
+[[links]]
+title = "Use The Index, Luke — We Need Keyset Pagination"
+url = "https://use-the-index-luke.com/no-offset"
+
+[sql_config]
+check_column_names = true
+check_row_order = true
+allow_ddl = true
+target_query_marker = "-- @QUERY"
+require_plan_substrings = ["SEARCH events USING INDEX"]
+forbid_plan_substrings = ["SCAN events", "USE TEMP B-TREE FOR ORDER BY"]
+max_execution_ms = 25

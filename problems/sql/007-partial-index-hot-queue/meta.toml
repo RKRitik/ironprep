@@ -1,0 +1,31 @@
+id = "sql-007"
+title = "Partial Index for Hot Job Queue Polling"
+category = "sql"
+difficulty = "medium"
+tags = ["indexing", "partial-index", "queues", "query-planner"]
+hints = [
+  "99% of the jobs table is 'done'. Indexing all rows wastes memory and write I/O.",
+  "Create a partial index with WHERE status = 'pending' on (priority DESC, id ASC) and match the WHERE clause in your SELECT."
+]
+pseudocode = """
+CREATE INDEX idx_jobs_pending ON jobs (priority DESC, id ASC) WHERE status = 'pending';
+-- @QUERY
+SELECT id, priority, payload
+FROM jobs
+WHERE status = 'pending'
+ORDER BY priority DESC, id ASC
+LIMIT 5;
+"""
+
+[[links]]
+title = "SQLite — Partial Indexes"
+url = "https://www.sqlite.org/partialindex.html"
+
+[sql_config]
+check_column_names = true
+check_row_order = true
+allow_ddl = true
+target_query_marker = "-- @QUERY"
+require_plan_substrings = ["SCAN jobs USING INDEX idx_jobs_pending"]
+forbid_plan_substrings = ["USE TEMP B-TREE FOR ORDER BY"]
+max_execution_ms = 25

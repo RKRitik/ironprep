@@ -1,0 +1,27 @@
+id = "dsa-005"
+title = "Number of Islands (Grid DFS)"
+category = "dsa"
+difficulty = "medium"
+tags = ["dfs", "bfs", "graph", "matrix"]
+hints = [
+  "Iterate over every cell (r, c). Whenever you see '1', increment the island counter and flood-fill its connected component.",
+  "Mark visited land cells as '0' in-place during DFS/BFS so you don't revisit them."
+]
+pseudocode = """
+count = 0
+for r in 0..rows:
+    for c in 0..cols:
+        if grid[r][c] == "1":
+            count += 1
+            dfs_sink(grid, r, c)
+return count
+"""
+
+[[links]]
+title = "MDN — Recursion"
+url = "https://developer.mozilla.org/en-US/docs/Glossary/Recursion"
+
+[dsa_config]
+entry_function = "numIslands"
+java_method_signature = "public int numIslands(char[][] grid)"
+timeout_ms = 2000

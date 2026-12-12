@@ -6,4 +6,6 @@ pub mod modules;
 pub mod runner_dsa;
 pub mod runner_sql;
 pub mod scratchpad;
+pub mod spaced_repetition;
+pub mod study_aids;
 pub mod workspace;

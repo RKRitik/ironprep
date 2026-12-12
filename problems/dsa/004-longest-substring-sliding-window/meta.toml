@@ -1,0 +1,28 @@
+id = "dsa-004"
+title = "Longest Substring Without Repeating Characters"
+category = "dsa"
+difficulty = "medium"
+tags = ["sliding-window", "hash-map", "string"]
+hints = [
+  "Maintain a sliding window [left, right] and a map of each character's last seen index.",
+  "When s[right] was seen at index >= left, jump left to lastSeen[s[right]] + 1."
+]
+pseudocode = """
+last = empty map
+left = 0, best = 0
+for right, ch in enumerate(s):
+    if ch in last and last[ch] >= left:
+        left = last[ch] + 1
+    last[ch] = right
+    best = max(best, right - left + 1)
+return best
+"""
+
+[[links]]
+title = "MDN — Map"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map"
+
+[dsa_config]
+entry_function = "lengthOfLongestSubstring"
+java_method_signature = "public int lengthOfLongestSubstring(String s)"
+timeout_ms = 2000

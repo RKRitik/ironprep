@@ -102,6 +102,10 @@ pub struct ProblemMeta {
     pub sql_config: Option<SqlConfig>,
     #[serde(default)]
     pub mcqs: Vec<McqItem>,
+    #[serde(default)]
+    pub hints: Vec<String>,
+    #[serde(default)]
+    pub pseudocode: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -191,5 +195,6 @@ pub struct ProblemBundle {
     pub dir: PathBuf,
     pub meta: ProblemMeta,
     pub prompt_md: String,
+    pub pseudocode: Option<String>,
     pub content: ProblemContent,
 }

@@ -1,0 +1,27 @@
+id = "sql-005"
+title = "Anti-Join: Customers With Zero Paid Orders"
+category = "sql"
+difficulty = "easy"
+tags = ["joins", "left-join", "anti-join", "null-handling"]
+hints = [
+  "An INNER JOIN drops customers who have no matching orders.",
+  "Use a LEFT JOIN on orders (filtering status = 'paid' inside the ON clause, not WHERE) and keep rows where o.id IS NULL."
+]
+pseudocode = """
+SELECT c.id, c.name
+FROM customers c
+LEFT JOIN orders o
+  ON o.customer_id = c.id AND o.status = 'paid'
+WHERE o.id IS NULL
+ORDER BY c.id ASC;
+"""
+
+[[links]]
+title = "SQLite — Joins & Outer Joins"
+url = "https://www.sqlite.org/syntax/join-clause.html"
+
+[sql_config]
+check_column_names = true
+check_row_order = true
+allow_ddl = false
+max_execution_ms = 50

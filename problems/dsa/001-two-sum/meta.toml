@@ -3,6 +3,18 @@ title = "Two Sum"
 category = "dsa"
 difficulty = "easy"
 tags = ["array", "hash-map"]
+hints = [
+  "A brute-force nested loop checks all pairs in O(n^2). Can you look up the complement (target - nums[i]) in O(1)?",
+  "Store each seen number's index in a hash map as you iterate once from left to right."
+]
+pseudocode = """
+seen = empty map (value -> index)
+for i, x in enumerate(nums):
+    need = target - x
+    if need in seen:
+        return [seen[need], i]
+    seen[x] = i
+"""
 
 [[links]]
 title = "MDN — Map"

@@ -2,6 +2,7 @@ use crate::error::PrepError;
 use crate::model::{ProblemBundle, ProblemContent};
 use crate::runner_dsa::DsaLanguage;
 use crate::runner_sql::starter_sql_for;
+use crate::spaced_repetition::{DueReview, SolvedRecord, collect_due_reviews, now_epoch_secs};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -13,6 +14,8 @@ use std::time::{Duration, Instant};
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct ProgressState {
     pub solved: HashMap<String, bool>,
+    #[serde(default)]
+    pub records: HashMap<String, SolvedRecord>,
 }
 
 /// Manages local user state under `./user_workspace/` without mutating `./problems/`.
@@ -60,10 +63,65 @@ impl UserWorkspace {
     }
 
     pub fn mark_solved(&self, problem_id: &str, solved: bool) -> Result<ProgressState, PrepError> {
+        self.mark_solved_at(problem_id, solved, now_epoch_secs())
+    }
+
+    pub fn mark_solved_at(
+        &self,
+        problem_id: &str,
+        solved: bool,
+        now_secs: u64,
+    ) -> Result<ProgressState, PrepError> {
         let mut state = self.load_progress()?;
         state.solved.insert(problem_id.to_string(), solved);
+        if solved {
+            state
+                .records
+                .entry(problem_id.to_string())
+                .or_insert(SolvedRecord {
+                    solved_at_epoch_secs: now_secs,
+                    review_count: 0,
+                    last_reviewed_at_epoch_secs: None,
+                });
+        } else {
+            state.records.remove(problem_id);
+        }
         self.save_progress(&state)?;
         Ok(state)
+    }
+
+    pub fn mark_reviewed(
+        &self,
+        problem_id: &str,
+        now_secs: u64,
+    ) -> Result<ProgressState, PrepError> {
+        let mut state = self.load_progress()?;
+        if !state.solved.get(problem_id).copied().unwrap_or(false) {
+            return Err(PrepError::ProblemNotFound(format!(
+                "cannot review unsolved problem '{problem_id}'"
+            )));
+        }
+        let rec = state
+            .records
+            .entry(problem_id.to_string())
+            .or_insert(SolvedRecord {
+                solved_at_epoch_secs: now_secs,
+                review_count: 0,
+                last_reviewed_at_epoch_secs: None,
+            });
+        rec.review_count = rec.review_count.saturating_add(1);
+        rec.last_reviewed_at_epoch_secs = Some(now_secs);
+        self.save_progress(&state)?;
+        Ok(state)
+    }
+
+    pub fn due_problems(
+        &self,
+        problems: &[ProblemBundle],
+        now_secs: u64,
+    ) -> Result<Vec<DueReview>, PrepError> {
+        let state = self.load_progress()?;
+        Ok(collect_due_reviews(problems, &state.records, now_secs))
     }
 
     /// Initializes starter files in `user_workspace/<category>/<slug>/` if they do not exist yet.

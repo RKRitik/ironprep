@@ -4,22 +4,24 @@ use crate::modules::dsa::DsaModule;
 use crate::modules::sql::SqlModule;
 use crate::modules::sysdesign::SysDesignModule;
 use crate::modules::{ProblemModule, read_required_file};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::Path;
 use std::str::FromStr;
 
-/// Search & category/difficulty filter for the problem browser.
+/// Search & category/difficulty/tag filter for the problem browser.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct ProblemFilter {
     pub search_query: String,
     pub category: Option<Category>,
     pub difficulty: Option<Difficulty>,
+    pub tag: Option<String>,
 }
 
 impl ProblemFilter {
     pub fn apply<'a>(&self, problems: &'a [ProblemBundle]) -> Vec<&'a ProblemBundle> {
         let q = self.search_query.trim().to_lowercase();
+        let active_tag = self.tag.as_deref().map(str::trim).filter(|t| !t.is_empty());
         problems
             .iter()
             .filter(|p| {
@@ -33,6 +35,11 @@ impl ProblemFilter {
                 {
                     return false;
                 }
+                if let Some(tag) = active_tag
+                    && !p.meta.tags.iter().any(|t| t.eq_ignore_ascii_case(tag))
+                {
+                    return false;
+                }
                 if q.is_empty() {
                     return true;
                 }
@@ -43,6 +50,28 @@ impl ProblemFilter {
             })
             .collect()
     }
+}
+
+/// Returns sorted, deduplicated tags across `problems` (optionally scoped to `category`).
+pub fn collect_available_tags(
+    problems: &[ProblemBundle],
+    category: Option<Category>,
+) -> Vec<String> {
+    let mut set = BTreeSet::new();
+    for p in problems {
+        if let Some(cat) = category
+            && p.meta.category != cat
+        {
+            continue;
+        }
+        for tag in &p.meta.tags {
+            let trimmed = tag.trim();
+            if !trimmed.is_empty() {
+                set.insert(trimmed.to_lowercase());
+            }
+        }
+    }
+    set.into_iter().collect()
 }
 
 #[derive(Debug, Default)]
@@ -170,6 +199,38 @@ impl ProblemRegistry {
 
         let prompt_md = read_required_file(slug, dir_category, dir, "prompt.md", &mut issues);
 
+        for (idx, tag) in meta.tags.iter().enumerate() {
+            if tag.trim().is_empty() {
+                issues.push(ConfigIssue {
+                    problem_slug: slug.to_string(),
+                    category: dir_category.as_str().to_string(),
+                    path: dir.join("meta.toml"),
+                    kind: ConfigIssueKind::SchemaMismatch {
+                        detail: format!("tags[{idx}] must not be empty"),
+                    },
+                });
+            }
+        }
+
+        for (idx, hint) in meta.hints.iter().enumerate() {
+            if hint.trim().is_empty() {
+                issues.push(ConfigIssue {
+                    problem_slug: slug.to_string(),
+                    category: dir_category.as_str().to_string(),
+                    path: dir.join("meta.toml"),
+                    kind: ConfigIssueKind::SchemaMismatch {
+                        detail: format!("hints[{idx}] must not be empty"),
+                    },
+                });
+            }
+        }
+
+        let pseudocode = if dir.join("pseudocode.md").exists() {
+            read_required_file(slug, dir_category, dir, "pseudocode.md", &mut issues)
+        } else {
+            meta.pseudocode.clone()
+        };
+
         let module = self.modules.get(&dir_category).ok_or_else(|| {
             vec![ConfigIssue {
                 problem_slug: slug.to_string(),
@@ -195,6 +256,7 @@ impl ProblemRegistry {
                 dir: dir.to_path_buf(),
                 meta,
                 prompt_md: prompt_md.unwrap(),
+                pseudocode,
                 content: content.unwrap(),
             })
         } else {

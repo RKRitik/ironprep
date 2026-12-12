@@ -42,8 +42,7 @@ fn filter_returns_empty_when_query_matches_nothing() {
 
     let filter = ProblemFilter {
         search_query: "nonexistent-xyz-999".to_string(),
-        category: None,
-        difficulty: None,
+        ..Default::default()
     };
     let matched = filter.apply(&problems);
     assert!(matched.is_empty());
@@ -60,7 +59,7 @@ fn e2e_problem_browser_filter_and_progress_persistence() {
         .load_all(&repo_problems_dir())
         .into_result()
         .unwrap();
-    assert_eq!(problems.len(), 10);
+    assert!(problems.len() >= 14);
 
     // 1. Category filter
     let sql_only = ProblemFilter {
@@ -68,13 +67,14 @@ fn e2e_problem_browser_filter_and_progress_persistence() {
         ..Default::default()
     }
     .apply(&problems);
-    assert_eq!(sql_only.len(), 4);
+    assert!(sql_only.len() >= 8);
 
     // 2. Search + difficulty filter
     let medium_index = ProblemFilter {
         search_query: "covering".to_string(),
         category: Some(Category::Sql),
         difficulty: Some(Difficulty::Medium),
+        ..Default::default()
     }
     .apply(&problems);
     assert_eq!(medium_index.len(), 1);

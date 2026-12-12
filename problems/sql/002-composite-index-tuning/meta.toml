@@ -3,6 +3,15 @@ title = "Composite Index Column Ordering & Covering Indexes"
 category = "sql"
 difficulty = "medium"
 tags = ["b-tree", "indexing", "query-planner"]
+hints = [
+  "Put equality-filtered columns (customer_id, status) first in the composite B-tree key.",
+  "Include total_cents as the trailing column so SQLite satisfies SELECT total_cents directly from the index without touching the orders table heap."
+]
+pseudocode = """
+1. CREATE INDEX idx_orders_cust_status_total ON orders (customer_id, status, total_cents);
+2. -- @QUERY
+3. SELECT total_cents FROM orders WHERE customer_id = 42 AND status = 'paid';
+"""
 
 [[links]]
 title = "Use The Index, Luke — Concatenated Indexes"

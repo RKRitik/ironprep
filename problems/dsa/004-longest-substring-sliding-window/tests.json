@@ -1,0 +1,22 @@
+[
+  {
+    "name": "Mixed repeats",
+    "args": ["abcabcbb"],
+    "expected": 3
+  },
+  {
+    "name": "All identical",
+    "args": ["bbbbb"],
+    "expected": 1
+  },
+  {
+    "name": "Subsequence vs substring",
+    "args": ["pwwkew"],
+    "expected": 3
+  },
+  {
+    "name": "Empty string",
+    "args": [""],
+    "expected": 0
+  }
+]

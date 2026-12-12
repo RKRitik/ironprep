@@ -1,8 +1,9 @@
 use prep_core::error::ConfigIssue;
 use prep_core::layout::{WindowBoundsConfig, WorkspaceLayout, load_layout, save_layout};
-use prep_core::loader::{ProblemFilter, ProblemRegistry};
+use prep_core::loader::{ProblemFilter, ProblemRegistry, collect_available_tags};
 use prep_core::model::{Category, Difficulty, ProblemBundle};
 use prep_core::scratchpad::{ScratchpadDocument, load_scratchpad, save_scratchpad};
+use prep_core::spaced_repetition::{SolvedRecord, is_due_for_review, now_epoch_secs};
 use prep_core::workspace::{ProgressState, UserWorkspace};
 use std::path::{Path, PathBuf};
 
@@ -15,6 +16,7 @@ pub struct AppState {
     pub workspace: Option<UserWorkspace>,
     pub progress: ProgressState,
     pub layout: WorkspaceLayout,
+    pub due_only: bool,
 }
 
 /// Resolves the IronPrep repository/data root (`<root>/problems`) so launching the
@@ -90,11 +92,24 @@ impl AppState {
             workspace,
             progress,
             layout,
+            due_only: false,
         }
     }
 
     pub fn filtered_problems(&self) -> Vec<&ProblemBundle> {
-        self.filter.apply(&self.problems)
+        let base = self.filter.apply(&self.problems);
+        if !self.due_only {
+            return base;
+        }
+        let now = now_epoch_secs();
+        base.into_iter()
+            .filter(|p| {
+                self.progress
+                    .records
+                    .get(&p.meta.id)
+                    .is_some_and(|rec| is_due_for_review(rec, now))
+            })
+            .collect()
     }
 
     pub fn selected_problem(&self) -> Option<&ProblemBundle> {
@@ -113,10 +128,23 @@ impl AppState {
 
     pub fn set_category_filter(&mut self, category: Option<Category>) {
         self.filter.category = category;
+        if let Some(tag) = &self.filter.tag
+            && !collect_available_tags(&self.problems, category).contains(tag)
+        {
+            self.filter.tag = None;
+        }
     }
 
     pub fn set_difficulty_filter(&mut self, difficulty: Option<Difficulty>) {
         self.filter.difficulty = difficulty;
+    }
+
+    pub fn set_tag_filter(&mut self, tag: Option<String>) {
+        self.filter.tag = tag;
+    }
+
+    pub fn available_tags(&self) -> Vec<String> {
+        collect_available_tags(&self.problems, self.filter.category)
     }
 
     pub fn set_search_query(&mut self, query: String) {
@@ -140,6 +168,61 @@ impl AppState {
             return;
         }
         self.progress.solved.insert(id.to_string(), solved);
+        if solved {
+            self.progress
+                .records
+                .entry(id.to_string())
+                .or_insert(SolvedRecord {
+                    solved_at_epoch_secs: now_epoch_secs(),
+                    review_count: 0,
+                    last_reviewed_at_epoch_secs: None,
+                });
+        } else {
+            self.progress.records.remove(id);
+        }
+    }
+
+    pub fn toggle_due_only(&mut self) {
+        self.due_only = !self.due_only;
+    }
+
+    pub fn solved_record(&self, id: &str) -> Option<&SolvedRecord> {
+        self.progress.records.get(id)
+    }
+
+    pub fn is_due_for_review(&self, id: &str) -> bool {
+        let now = now_epoch_secs();
+        self.progress
+            .records
+            .get(id)
+            .is_some_and(|rec| is_due_for_review(rec, now))
+    }
+
+    pub fn due_count(&self) -> usize {
+        let now = now_epoch_secs();
+        self.problems
+            .iter()
+            .filter(|p| {
+                self.progress
+                    .records
+                    .get(&p.meta.id)
+                    .is_some_and(|rec| is_due_for_review(rec, now))
+            })
+            .count()
+    }
+
+    pub fn mark_reviewed(&mut self, id: &str) {
+        let now = now_epoch_secs();
+        if let Some(ws) = &self.workspace
+            && let Ok(updated) = ws.mark_reviewed(id, now)
+        {
+            self.progress = updated;
+            return;
+        }
+        if let Some(rec) = self.progress.records.get_mut(id) {
+            rec.review_count = rec.review_count.saturating_add(1);
+            rec.last_reviewed_at_epoch_secs = Some(now);
+        }
     }
 
     pub fn save_layout(&self) {

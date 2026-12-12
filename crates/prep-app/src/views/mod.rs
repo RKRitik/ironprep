@@ -5,3 +5,4 @@ pub mod scratchpad;
 pub mod shell;
 pub mod sidebar;
 pub mod sql;
+pub mod study_aids;
