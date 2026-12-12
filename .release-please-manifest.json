@@ -1,3 +1,4 @@
 {
-  ".": "0.2.0"
+  "crates/prep-core": "0.2.0",
+  "crates/prep-app": "0.2.0"
 }
