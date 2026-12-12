@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/RKRitik/ironprep/compare/v0.4.0...v0.4.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* satisfy clippy in system design canvas ([a24e7b3](https://github.com/RKRitik/ironprep/commit/a24e7b30ad1782f87c7e003b454dc631169f3823))
+
 ## [0.4.0](https://github.com/RKRitik/ironprep/compare/v0.3.1...v0.4.0) (2026-12-12)
 
 
