@@ -81,6 +81,15 @@ pub(super) fn render_toolbar(
                         })),
                 )
                 .child(
+                    Button::new("sql-format-btn")
+                        .label("Auto Format")
+                        .ghost()
+                        .xsmall()
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.format_active_query(window, cx);
+                        })),
+                )
+                .child(
                     Button::new("sql-save-btn")
                         .label(format!("Save ({save_sc})"))
                         .outline()

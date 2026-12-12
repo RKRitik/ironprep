@@ -75,6 +75,15 @@ pub(super) fn render_toolbar(
                         })),
                 )
                 .child(
+                    Button::new("dsa-format-btn")
+                        .label("Auto Format")
+                        .ghost()
+                        .xsmall()
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.format_active_file(window, cx);
+                        })),
+                )
+                .child(
                     Button::new("dsa-save-btn")
                         .label(format!("Save ({save_sc})"))
                         .outline()

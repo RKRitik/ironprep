@@ -5,6 +5,7 @@ mod table;
 mod toolbar;
 
 use crate::state::AppState;
+use crate::views::format::format_sql;
 use gpui::*;
 use gpui_component::input::{Editor, EditorState, InputEvent};
 use gpui_component::resizable::{resizable_panel, v_resizable};
@@ -224,6 +225,18 @@ impl SqlPaneView {
         if fs::write(&path, &sql).is_ok() {
             self.last_disk_content = sql;
             self.status_note = Some("Saved query.sql".to_string());
+            cx.notify();
+        }
+    }
+
+    pub fn format_active_query(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let source = self.editor_state.read(cx).value().to_string();
+        let formatted = format_sql(&source);
+        if formatted != source {
+            self.editor_state.update(cx, |editor, cx| {
+                editor.set_value(formatted, window, cx);
+            });
+            self.status_note = Some("Formatted SQL; save to keep changes".to_string());
             cx.notify();
         }
     }

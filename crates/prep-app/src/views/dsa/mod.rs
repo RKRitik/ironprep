@@ -2,6 +2,7 @@ mod results;
 mod toolbar;
 
 use crate::state::AppState;
+use crate::views::format::format_source;
 use gpui::*;
 use gpui_component::input::{Editor, EditorState, InputEvent};
 use gpui_component::resizable::{resizable_panel, v_resizable};
@@ -177,6 +178,21 @@ impl DsaPaneView {
         if fs::write(path, &code).is_ok() {
             self.last_disk_content = code;
             self.status_note = Some(format!("Saved {}", self.language.filename()));
+            cx.notify();
+        }
+    }
+
+    pub fn format_active_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let source = self.editor_state.read(cx).value().to_string();
+        let formatted = format_source(&source);
+        if formatted != source {
+            self.editor_state.update(cx, |editor, cx| {
+                editor.set_value(formatted, window, cx);
+            });
+            self.status_note = Some(format!(
+                "Formatted {}; save to keep changes",
+                self.language.filename()
+            ));
             cx.notify();
         }
     }
