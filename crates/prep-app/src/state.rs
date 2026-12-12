@@ -42,17 +42,24 @@ impl AppState {
     pub fn load_from_paths(paths: AppPaths) -> Self {
         let registry = ProblemRegistry::with_defaults();
         let report = registry.load_all(&paths.problems_dir);
-        let selected_problem_id = report.problems.first().map(|p| p.meta.id.clone());
-
         let workspace = UserWorkspace::new(&paths.user_workspace_dir).ok();
+        let restored_id = workspace
+            .as_ref()
+            .and_then(UserWorkspace::load_last_opened_problem);
+        let selected_problem_id = restored_id
+            .filter(|id| report.problems.iter().any(|p| &p.meta.id == id))
+            .or_else(|| report.problems.first().map(|p| p.meta.id.clone()));
         let progress = workspace
             .as_ref()
             .and_then(|ws| ws.load_progress().ok())
             .unwrap_or_default();
         let layout = load_layout(&paths.user_workspace_dir);
 
-        if let (Some(ws), Some(first)) = (&workspace, report.problems.first()) {
-            let _ = ws.ensure_starter_files(first);
+        if let (Some(ws), Some(selected_id)) = (&workspace, selected_problem_id.as_ref())
+            && let Some(selected) = report.problems.iter().find(|p| &p.meta.id == selected_id)
+        {
+            let _ = ws.ensure_starter_files(selected);
+            let _ = ws.save_last_opened_problem(selected_id);
         }
 
         let state = Self {
@@ -122,6 +129,9 @@ impl AppState {
             .is_some_and(|id| self.problems.iter().any(|p| &p.meta.id == id));
         if !has_selected {
             self.selected_problem_id = self.problems.first().map(|p| p.meta.id.clone());
+            if let (Some(ws), Some(id)) = (&self.workspace, self.selected_problem_id.as_deref()) {
+                let _ = ws.save_last_opened_problem(id);
+            }
         }
         if let (Some(ws), Some(sel)) = (&self.workspace, self.selected_problem_id.clone())
             && let Some(bundle) = self.problems.iter().find(|p| p.meta.id == sel)
@@ -156,6 +166,7 @@ impl AppState {
             self.selected_problem_id = Some(bundle.meta.id.clone());
             if let Some(ws) = &self.workspace {
                 let _ = ws.ensure_starter_files(bundle);
+                let _ = ws.save_last_opened_problem(&bundle.meta.id);
             }
         }
     }

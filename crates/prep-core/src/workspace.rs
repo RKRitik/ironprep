@@ -57,6 +57,18 @@ impl UserWorkspace {
         Ok(())
     }
 
+    pub fn load_last_opened_problem(&self) -> Option<String> {
+        let raw = fs::read_to_string(self.root.join("last-opened-problem.json")).ok()?;
+        serde_json::from_str(&raw).ok()
+    }
+
+    pub fn save_last_opened_problem(&self, problem_id: &str) -> Result<(), PrepError> {
+        let raw = serde_json::to_string(problem_id)
+            .map_err(|e| PrepError::Io(std::io::Error::new(std::io::ErrorKind::InvalidData, e)))?;
+        fs::write(self.root.join("last-opened-problem.json"), raw)?;
+        Ok(())
+    }
+
     pub fn is_solved(&self, problem_id: &str) -> Result<bool, PrepError> {
         let state = self.load_progress()?;
         Ok(state.solved.get(problem_id).copied().unwrap_or(false))
