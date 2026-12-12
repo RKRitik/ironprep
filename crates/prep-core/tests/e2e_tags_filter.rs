@@ -97,8 +97,14 @@ fn e2e_tag_discovery_and_filtering_across_categories() {
         ..Default::default()
     }
     .apply(&problems);
-    assert_eq!(dfs.len(), 1);
-    assert_eq!(dfs[0].meta.id, "dsa-005");
+    // The problem bank has grown since this test was written; assert that
+    // dsa-005 is included and every returned problem carries the dfs tag.
+    assert!(!dfs.is_empty());
+    assert!(dfs.iter().any(|p| p.meta.id == "dsa-005"));
+    assert!(
+        dfs.iter()
+            .all(|p| p.meta.tags.iter().any(|t| t.eq_ignore_ascii_case("dfs")))
+    );
 
     let joins = ProblemFilter {
         category: Some(Category::Sql),

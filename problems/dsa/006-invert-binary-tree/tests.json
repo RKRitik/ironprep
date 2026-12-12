@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Full binary tree inversion",
+    "args": [{ "val": 4, "left": { "val": 2, "left": { "val": 1, "left": null, "right": null }, "right": { "val": 3, "left": null, "right": null } }, "right": { "val": 7, "left": { "val": 6, "left": null, "right": null }, "right": { "val": 9, "left": null, "right": null } } }],
+    "expected": { "val": 4, "left": { "val": 7, "left": { "val": 9, "left": null, "right": null }, "right": { "val": 6, "left": null, "right": null } }, "right": { "val": 2, "left": { "val": 3, "left": null, "right": null }, "right": { "val": 1, "left": null, "right": null } } }
+  },
+  {
+    "name": "Single node tree",
+    "args": [{ "val": 1, "left": null, "right": null }],
+    "expected": { "val": 1, "left": null, "right": null }
+  },
+  {
+    "name": "Empty tree",
+    "args": [null],
+    "expected": null
+  },
+  {
+    "name": "Two-level tree",
+    "args": [{ "val": 2, "left": { "val": 1, "left": null, "right": null }, "right": { "val": 3, "left": null, "right": null } }],
+    "expected": { "val": 2, "left": { "val": 3, "left": null, "right": null }, "right": { "val": 1, "left": null, "right": null } }
+  },
+  {
+    "name": "Left-skewed tree",
+    "args": [{ "val": 4, "left": { "val": 3, "left": { "val": 2, "left": { "val": 1, "left": null, "right": null }, "right": null }, "right": null }, "right": null }],
+    "expected": { "val": 4, "left": null, "right": { "val": 3, "left": null, "right": { "val": 2, "left": null, "right": { "val": 1, "left": null, "right": null } } } }
+  },
+  {
+    "name": "Right-skewed tree",
+    "args": [{ "val": 1, "left": null, "right": { "val": 2, "left": null, "right": { "val": 3, "left": null, "right": { "val": 4, "left": null, "right": null } } } }],
+    "expected": { "val": 1, "left": { "val": 2, "left": { "val": 3, "left": { "val": 4, "left": null, "right": null }, "right": null }, "right": null }, "right": null }
+  }
+]

@@ -1,0 +1,110 @@
+[
+  {
+    "name": "p and q in different subtrees of root",
+    "args": [
+      {
+        "val": 3,
+        "left": {
+          "val": 5,
+          "left": { "val": 6, "left": null, "right": null },
+          "right": {
+            "val": 2,
+            "left": { "val": 7, "left": null, "right": null },
+            "right": { "val": 4, "left": null, "right": null }
+          }
+        },
+        "right": {
+          "val": 1,
+          "left": { "val": 0, "left": null, "right": null },
+          "right": { "val": 8, "left": null, "right": null }
+        }
+      },
+      { "val": 5, "left": { "val": 6, "left": null, "right": null }, "right": { "val": 2, "left": { "val": 7, "left": null, "right": null }, "right": { "val": 4, "left": null, "right": null } } },
+      { "val": 1, "left": { "val": 0, "left": null, "right": null }, "right": { "val": 8, "left": null, "right": null } }
+    ],
+    "expected": {
+      "val": 3,
+      "left": {
+        "val": 5,
+        "left": { "val": 6, "left": null, "right": null },
+        "right": {
+          "val": 2,
+          "left": { "val": 7, "left": null, "right": null },
+          "right": { "val": 4, "left": null, "right": null }
+        }
+      },
+      "right": {
+        "val": 1,
+        "left": { "val": 0, "left": null, "right": null },
+        "right": { "val": 8, "left": null, "right": null }
+      }
+    }
+  },
+  {
+    "name": "p is ancestor of q",
+    "args": [
+      {
+        "val": 3,
+        "left": {
+          "val": 5,
+          "left": { "val": 6, "left": null, "right": null },
+          "right": {
+            "val": 2,
+            "left": { "val": 7, "left": null, "right": null },
+            "right": { "val": 4, "left": null, "right": null }
+          }
+        },
+        "right": {
+          "val": 1,
+          "left": { "val": 0, "left": null, "right": null },
+          "right": { "val": 8, "left": null, "right": null }
+        }
+      },
+      { "val": 5, "left": { "val": 6, "left": null, "right": null }, "right": { "val": 2, "left": { "val": 7, "left": null, "right": null }, "right": { "val": 4, "left": null, "right": null } } },
+      { "val": 4, "left": null, "right": null }
+    ],
+    "expected": {
+      "val": 5,
+      "left": { "val": 6, "left": null, "right": null },
+      "right": {
+        "val": 2,
+        "left": { "val": 7, "left": null, "right": null },
+        "right": { "val": 4, "left": null, "right": null }
+      }
+    }
+  },
+  {
+    "name": "Same node for p and q",
+    "args": [
+      {
+        "val": 3,
+        "left": {
+          "val": 5,
+          "left": { "val": 6, "left": null, "right": null },
+          "right": {
+            "val": 2,
+            "left": { "val": 7, "left": null, "right": null },
+            "right": { "val": 4, "left": null, "right": null }
+          }
+        },
+        "right": {
+          "val": 1,
+          "left": { "val": 0, "left": null, "right": null },
+          "right": { "val": 8, "left": null, "right": null }
+        }
+      },
+      { "val": 4, "left": null, "right": null },
+      { "val": 4, "left": null, "right": null }
+    ],
+    "expected": { "val": 4, "left": null, "right": null }
+  },
+  {
+    "name": "Simple root with two children",
+    "args": [
+      { "val": 1, "left": { "val": 2, "left": null, "right": null }, "right": { "val": 3, "left": null, "right": null } },
+      { "val": 2, "left": null, "right": null },
+      { "val": 3, "left": null, "right": null }
+    ],
+    "expected": { "val": 1, "left": { "val": 2, "left": null, "right": null }, "right": { "val": 3, "left": null, "right": null } }
+  }
+]

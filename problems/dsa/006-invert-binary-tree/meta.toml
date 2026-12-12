@@ -1,0 +1,40 @@
+id = "dsa-006"
+title = "Invert Binary Tree"
+category = "dsa"
+difficulty = "easy"
+tags = ["tree", "binary-tree", "dfs", "recursion"]
+hints = [
+  "Swap the left and right children of every node, starting from the root.",
+  "Use recursion: invert left subtree, invert right subtree, then swap them."
+]
+pseudocode = """
+function invertTree(root):
+    if root is null: return null
+    invertTree(root.left)
+    invertTree(root.right)
+    swap(root.left, root.right)
+    return root
+"""
+
+[[links]]
+title = "MDN — Recursion"
+url = "https://developer.mozilla.org/en-US/docs/Glossary/Recursion"
+
+[dsa_config]
+entry_function = "invertTree"
+java_method_signature = "public TreeNode invertTree(TreeNode root)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "invert-tree-1"
+question = "Which tree traversal order does inverting a binary tree primarily use?"
+options = ["Pre-order (root, left, right)", "Post-order (left, right, root)", "Level-order", "In-order"]
+answer_index = 0
+explanation = "You process the root first (swap its children), then recurse into the subtrees — pre-order."
+
+[[mcqs]]
+id = "invert-tree-2"
+question = "What is the time complexity of inverting a binary tree?"
+options = ["O(n)", "O(n log n)", "O(n^2)", "O(log n)"]
+answer_index = 0
+explanation = "Every node is visited exactly once, so it is O(n) where n is the number of nodes."

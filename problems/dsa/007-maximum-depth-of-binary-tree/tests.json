@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Full binary tree depth",
+    "args": [{ "val": 3, "left": { "val": 9, "left": null, "right": null }, "right": { "val": 20, "left": { "val": 15, "left": null, "right": null }, "right": { "val": 7, "left": null, "right": null } } }],
+    "expected": 3
+  },
+  {
+    "name": "Empty tree",
+    "args": [null],
+    "expected": 0
+  },
+  {
+    "name": "Single node",
+    "args": [{ "val": 1, "left": null, "right": null }],
+    "expected": 1
+  },
+  {
+    "name": "Left chain",
+    "args": [{ "val": 1, "left": { "val": 2, "left": { "val": 3, "left": { "val": 4, "left": null, "right": null }, "right": null }, "right": null }, "right": null }],
+    "expected": 4
+  },
+  {
+    "name": "Right chain",
+    "args": [{ "val": 1, "right": { "val": 2, "left": null, "right": { "val": 3, "left": null, "right": { "val": 4, "left": null, "right": null } } } }],
+    "expected": 4
+  }
+]

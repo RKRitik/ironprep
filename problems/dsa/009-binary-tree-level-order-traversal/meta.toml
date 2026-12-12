@@ -1,0 +1,41 @@
+id = "dsa-009"
+title = "Binary Tree Level Order Traversal"
+category = "dsa"
+difficulty = "medium"
+tags = ["tree", "binary-tree", "bfs", "queue"]
+hints = [
+  "Use a queue to process nodes level by level.",
+  "Track how many nodes belong to the current level before adding children."
+]
+pseudocode = """
+function levelOrder(root):
+    if root is null: return []
+    queue = [root]
+    result = []
+    while queue not empty:
+        levelSize = queue.length
+        level = []
+        repeat levelSize times:
+            node = queue.pop()
+            level.append(node.val)
+            if node.left: queue.append(node.left)
+            if node.right: queue.append(node.right)
+        result.append(level)
+    return result
+"""
+
+[[links]]
+title = "MDN — Queue"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array#using_an_array_as_a_queue"
+
+[dsa_config]
+entry_function = "levelOrder"
+java_method_signature = "public int[][] levelOrder(TreeNode root)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "level-order-1"
+question = "Which data structure is natural for level-order traversal?"
+options = ["Queue", "Stack", "Priority queue", "Linked list only"]
+answer_index = 0
+explanation = "Level-order (BFS) uses a FIFO queue to visit nodes level by level."

@@ -1,5 +1,8 @@
 mod diff;
+pub mod translate;
 pub mod types;
+
+use translate::{is_index_list_pragma, strip_leading_explain, translate_show_index};
 
 pub use types::{
     PlanAssertion, PlanAssertionKind, QueryPlanNode, SqlCell, SqlDiff, SqlRunReport,
@@ -120,6 +123,12 @@ pub fn run_sql_problem(bundle: &ProblemBundle, user_sql: &str) -> SqlRunReport {
         Ok(parts) => parts,
         Err(err) => return SqlRunReport::failure(err, cfg.max_execution_ms),
     };
+    // MySQL habits: `SHOW INDEX FROM t` -> SQLite `PRAGMA index_list(t)`, and
+    // a typed leading `EXPLAIN` is stripped because the runner prepends its
+    // own `EXPLAIN QUERY PLAN` below. Reference solutions are never rewritten;
+    // only the user's query is.
+    let user_query = translate_show_index(&strip_leading_explain(&user_query));
+    let user_query_is_index_pragma = is_index_list_pragma(&user_query);
 
     let conn_ref = match open_seeded_memory_db(setup_sql) {
         Ok(c) => c,
@@ -161,20 +170,26 @@ pub fn run_sql_problem(bundle: &ProblemBundle, user_sql: &str) -> SqlRunReport {
     };
 
     let execution_ms = user.elapsed_us / 1_000;
-    let plan_nodes = match explain_query_plan(&conn_user, &user_query) {
-        Ok(nodes) => nodes,
-        Err(err) => {
-            let mut report = SqlRunReport::failure(
-                format!("EXPLAIN QUERY PLAN failed: {err}"),
-                cfg.max_execution_ms,
-            );
-            report.user_columns = user.columns;
-            report.user_rows = user.rows;
-            report.expected_columns = expected.columns;
-            report.expected_rows = expected.rows;
-            report.execution_ms = execution_ms;
-            report.execution_us = user.elapsed_us;
-            return report;
+    // A PRAGMA index_list inspection has no query plan to explain; skip it
+    // so the pragma's rows reach the user instead of an EXPLAIN failure.
+    let plan_nodes = if user_query_is_index_pragma {
+        Vec::new()
+    } else {
+        match explain_query_plan(&conn_user, &user_query) {
+            Ok(nodes) => nodes,
+            Err(err) => {
+                let mut report = SqlRunReport::failure(
+                    format!("EXPLAIN QUERY PLAN failed: {err}"),
+                    cfg.max_execution_ms,
+                );
+                report.user_columns = user.columns;
+                report.user_rows = user.rows;
+                report.expected_columns = expected.columns;
+                report.expected_rows = expected.rows;
+                report.execution_ms = execution_ms;
+                report.execution_us = user.elapsed_us;
+                return report;
+            }
         }
     };
 
@@ -266,7 +281,9 @@ fn execute_side(
 
     let start = Instant::now();
     let mut stmt = conn.prepare(query).map_err(|e| e.to_string())?;
-    if !cfg.allow_ddl && !stmt.readonly() {
+    // PRAGMA index_list (incl. translated SHOW INDEX) is a read-only
+    // inspection even where SQLite doesn't flag the statement as readonly.
+    if !cfg.allow_ddl && !stmt.readonly() && !is_index_list_pragma(query) {
         return Err(
             "DDL/DML statements are not allowed for this problem; write a read-only SELECT query."
                 .to_string(),

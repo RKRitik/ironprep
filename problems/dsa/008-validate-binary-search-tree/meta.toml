@@ -1,0 +1,41 @@
+id = "dsa-008"
+title = "Validate Binary Search Tree"
+category = "dsa"
+difficulty = "medium"
+tags = ["tree", "bst", "binary-search-tree", "dfs", "recursion"]
+hints = [
+  "Pass valid range (low, high) down the recursion. A node must satisfy low < val < high.",
+  "In-order traversal of a BST yields a strictly increasing sequence."
+]
+pseudocode = """
+function isValidBST(root):
+    return check(root, -inf, +inf)
+
+function check(node, low, high):
+    if node is null: return true
+    if node.val <= low or node.val >= high: return false
+    return check(node.left, low, node.val) and check(node.right, node.val, high)
+"""
+
+[[links]]
+title = "MDN — Recursion"
+url = "https://developer.mozilla.org/en-US/docs/Glossary/Recursion"
+
+[dsa_config]
+entry_function = "isValidBST"
+java_method_signature = "public boolean isValidBST(TreeNode root)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "validate-bst-1"
+question = "In a valid BST, which condition must hold for the root's right subtree?"
+options = ["All values < root", "All values > root", "All values = root", "Any values"]
+answer_index = 1
+explanation = "Right subtree values are all greater than the root in a BST."
+
+[[mcqs]]
+id = "validate-bst-2"
+question = "Why can a simple check (left < root < right) fail for validation?"
+options = ["It doesn't account for deeper ancestor bounds", "It is too fast", "It uses recursion", "It requires sorting"]
+answer_index = 0
+explanation = "A node deep in the right subtree must also be greater than all ancestors, not just its parent — bounds must propagate."

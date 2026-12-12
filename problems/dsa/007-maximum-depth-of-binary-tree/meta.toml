@@ -1,0 +1,37 @@
+id = "dsa-007"
+title = "Maximum Depth of Binary Tree"
+category = "dsa"
+difficulty = "easy"
+tags = ["tree", "binary-tree", "dfs", "recursion"]
+hints = [
+  "The depth of a tree is 1 plus the maximum depth of its left and right subtrees.",
+  "A null node has depth 0."
+]
+pseudocode = """
+function maxDepth(root):
+    if root is null: return 0
+    return 1 + max(maxDepth(root.left), maxDepth(root.right))
+"""
+
+[[links]]
+title = "MDN — Recursion"
+url = "https://developer.mozilla.org/en-US/docs/Glossary/Recursion"
+
+[dsa_config]
+entry_function = "maxDepth"
+java_method_signature = "public int maxDepth(TreeNode root)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "max-depth-1"
+question = "What is the depth of an empty tree?"
+options = ["0", "1", "null", "undefined"]
+answer_index = 0
+explanation = "An empty tree (null root) has depth 0."
+
+[[mcqs]]
+id = "max-depth-2"
+question = "Which traversal computes maximum depth most directly?"
+options = ["Post-order (left, right, root)", "Pre-order (root, left, right)", "In-order", "Level-order"]
+answer_index = 0
+explanation = "You need child depths before combining them at the root — post-order."

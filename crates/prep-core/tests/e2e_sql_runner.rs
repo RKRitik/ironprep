@@ -251,3 +251,234 @@ fn e2e_sql_runner_passes_all_seed_problems_and_emits_artifact() {
     .unwrap();
     assert!(artifact_path.exists());
 }
+
+// ============================================================================
+// E2E: MySQL `SHOW INDEX FROM t` auto-translates to SQLite PRAGMA index_list(t)
+// ============================================================================
+
+fn report_user_rows_contain(report: &prep_core::runner_sql::SqlRunReport, needle: &str) -> bool {
+    report.user_rows.iter().any(|row| {
+        row.iter()
+            .any(|cell| matches!(cell, SqlCell::Text(t) if t == needle))
+    })
+}
+
+#[test]
+fn e2e_show_index_from_auto_translates_to_pragma_index_list() {
+    let problem = load_sql_problem("sql-002");
+    let ddl = "CREATE INDEX idx_orders_cust_status_total ON orders (customer_id, status, total_cents);\n-- @QUERY\n";
+
+    // Canonical MySQL form, with the index created above the marker.
+    let report = run_sql_problem(&problem, &format!("{ddl}SHOW INDEX FROM orders;"));
+    assert!(
+        report.error.is_none(),
+        "SHOW INDEX must run via PRAGMA translation, got: {:?}",
+        report.error
+    );
+    assert!(
+        report.user_columns.iter().any(|c| c == "name"),
+        "PRAGMA index_list columns expected, got: {:?}",
+        report.user_columns
+    );
+    assert!(
+        report_user_rows_contain(&report, "idx_orders_cust_status_total"),
+        "created index must appear in translated SHOW INDEX output: {:?}",
+        report.user_rows
+    );
+    // An inspection is not a gradable answer: it must not silently "pass".
+    assert!(
+        !report.passed,
+        "SHOW INDEX inspection must not pass against the SELECT expected output"
+    );
+
+    // Casing, plural, quoting, and schema-qualified variants translate too.
+    for variant in [
+        "show indexes from `orders`;",
+        "SHOW INDEX FROM \"orders\";",
+        "Show Index From main.orders;",
+        "show index from [orders]",
+    ] {
+        let variant_report = run_sql_problem(&problem, &format!("{ddl}{variant}"));
+        assert!(
+            variant_report.error.is_none(),
+            "variant {variant:?} must translate, got: {:?}",
+            variant_report.error
+        );
+        assert!(
+            report_user_rows_contain(&variant_report, "idx_orders_cust_status_total"),
+            "variant {variant:?} must list the created index: {:?}",
+            variant_report.user_rows
+        );
+    }
+
+    // Works on non-DDL problems too (pragma is a read-only inspection).
+    let nobel = load_sql_problem("sql-001");
+    let pragma_report = run_sql_problem(&nobel, "SHOW INDEX FROM nobel;");
+    assert!(
+        pragma_report.error.is_none(),
+        "SHOW INDEX on a no-DDL problem must not be rejected, got: {:?}",
+        pragma_report.error
+    );
+    assert!(pragma_report.user_columns.iter().any(|c| c == "name"));
+
+    // Malformed / compound SHOW statements stay untranslated and fail cleanly.
+    for bad in [
+        "SHOW INDEX FROM;",
+        "SHOW INDEX FROM orders WHERE Key_name = 'idx';",
+        "SHOW TABLES;",
+    ] {
+        let bad_report = run_sql_problem(&problem, &format!("{ddl}{bad}"));
+        assert!(!bad_report.passed, "{bad:?} must not pass");
+        let err = bad_report.error.as_deref().unwrap_or("");
+        assert!(
+            err.to_lowercase().contains("near") || err.to_lowercase().contains("syntax"),
+            "{bad:?} must surface the SQLite syntax error, got: {err}"
+        );
+    }
+
+    // Otherwise unchanged: the reference SELECT solution still passes.
+    let (_, solution_sql) = match &problem.content {
+        ProblemContent::Sql {
+            setup_sql: _,
+            solution_sql,
+        } => ((), solution_sql.clone()),
+        _ => unreachable!(),
+    };
+    let reference_report = run_sql_problem(&problem, &solution_sql);
+    assert!(
+        reference_report.passed,
+        "non-SHOW queries must be unaffected: {:?}",
+        reference_report.error
+    );
+
+    // Verifiable artifact, mirroring e2e_sql_runner_passes_all_seed_problems.
+    let artifact = serde_json::json!({
+        "status": "PASS",
+        "translated": "SHOW INDEX FROM orders -> PRAGMA index_list(\"orders\")",
+        "index_listed": true,
+        "malformed_show_index_rejected": true,
+        "reference_solution_still_passes": reference_report.passed,
+    });
+    let artifact_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("target/e2e_show_index_report.json");
+    if let Some(parent) = artifact_path.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    fs::write(
+        &artifact_path,
+        serde_json::to_string_pretty(&artifact).unwrap(),
+    )
+    .unwrap();
+    assert!(artifact_path.exists());
+}
+
+// ============================================================================
+// E2E: user-typed `EXPLAIN [QUERY PLAN|ANALYZE]` is stripped; the runner's
+// own EXPLAIN QUERY PLAN then grades and plan-checks the underlying SELECT.
+// ============================================================================
+
+#[test]
+fn e2e_explain_prefix_is_stripped_and_underlying_query_is_graded() {
+    let problem = load_sql_problem("sql-002");
+    let ddl = "CREATE INDEX idx_orders_cust_status_total ON orders (customer_id, status, total_cents);\n-- @QUERY\n";
+    let select = "SELECT total_cents FROM orders WHERE customer_id = 42 AND status = 'paid';";
+
+    // Canonical forms a user would type to inspect the plan.
+    for prefix in [
+        "EXPLAIN",
+        "explain query plan",
+        "EXPLAIN ANALYZE",
+        "-- check plan\nEXPLAIN",
+    ] {
+        let report = run_sql_problem(&problem, &format!("{ddl}{prefix} {select}"));
+        assert!(
+            report.passed,
+            "{prefix:?} SELECT with covering index must pass, got error={:?}, plan={:?}, assertions={:?}",
+            report.error, report.plan_nodes, report.plan_assertions
+        );
+        assert!(report.error.is_none());
+        assert!(
+            !report.user_rows.is_empty(),
+            "{prefix:?} must return the SELECT rows, not bytecode/plan rows"
+        );
+        assert!(
+            report
+                .plan_nodes
+                .iter()
+                .any(|n| n.detail.contains("USING COVERING INDEX")),
+            "{prefix:?} must still populate the plan tab: {:?}",
+            report.plan_nodes
+        );
+    }
+
+    // Stripping must not bypass plan grading: correct rows, no index -> fail.
+    let unindexed = run_sql_problem(&problem, &format!("-- @QUERY\nEXPLAIN {select}"));
+    assert!(unindexed.error.is_none());
+    assert!(unindexed.diff.missing_rows.is_empty() && unindexed.diff.extra_rows.is_empty());
+    assert!(
+        !unindexed.passed,
+        "EXPLAIN without the covering index must fail plan assertions"
+    );
+    assert!(
+        unindexed
+            .plan_assertions
+            .iter()
+            .any(|a| a.kind == PlanAssertionKind::ForbidSubstring && !a.passed),
+        "expected SCAN orders forbid assertion to fail: {:?}",
+        unindexed.plan_assertions
+    );
+
+    // Works on non-DDL problems too: EXPLAIN + reference SELECT passes.
+    let nobel = load_sql_problem("sql-001");
+    let (_, solution_sql) = match &nobel.content {
+        ProblemContent::Sql {
+            setup_sql: _,
+            solution_sql,
+        } => ((), solution_sql.clone()),
+        _ => unreachable!(),
+    };
+    let explained = run_sql_problem(&nobel, &format!("EXPLAIN {solution_sql}"));
+    assert!(
+        explained.passed,
+        "EXPLAIN reference SELECT on sql-001 must pass, got: {:?}",
+        explained.error
+    );
+
+    // Word-boundary and bare EXPLAIN are not stripped into a pass.
+    for bad in ["EXPLAINS SELECT 1;", "EXPLAIN;"] {
+        let bad_report = run_sql_problem(&nobel, bad);
+        assert!(!bad_report.passed, "{bad:?} must not pass");
+        assert!(
+            bad_report.error.is_some(),
+            "{bad:?} must surface a structured error"
+        );
+    }
+
+    // Verifiable artifact, mirroring e2e_show_index_from_auto_translates_*.
+    let artifact = serde_json::json!({
+        "status": "PASS",
+        "translated": "EXPLAIN [QUERY PLAN|ANALYZE] SELECT ... -> SELECT ... (runner adds EXPLAIN QUERY PLAN)",
+        "plan_nodes_populated": true,
+        "unindexed_explain_select_still_fails_plan_assertions": !unindexed.passed,
+        "reference_solution_still_passes": explained.passed,
+    });
+    let artifact_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("target/e2e_explain_report.json");
+    if let Some(parent) = artifact_path.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    fs::write(
+        &artifact_path,
+        serde_json::to_string_pretty(&artifact).unwrap(),
+    )
+    .unwrap();
+    assert!(artifact_path.exists());
+}

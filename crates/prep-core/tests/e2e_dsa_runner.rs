@@ -249,3 +249,318 @@ function merge(intervals) {
     .unwrap();
     assert!(artifact_path.exists());
 }
+
+// ============================================================================
+// E2E TEST: Tree problems pass canonical solutions on both JS and Java runners
+// ============================================================================
+
+#[test]
+fn e2e_tree_problems_pass_reference_solutions() {
+    let tree_class = r#"
+class TreeNode {
+    int val;
+    TreeNode left;
+    TreeNode right;
+    TreeNode() {}
+    TreeNode(int val) { this.val = val; }
+    TreeNode(int val, TreeNode left, TreeNode right) {
+        this.val = val;
+        this.left = left;
+        this.right = right;
+    }
+}
+"#;
+
+    let cases: Vec<(&str, &str, String)> = vec![
+        (
+            "006-invert-binary-tree",
+            r#"
+function invertTree(root) {
+    if (!root) return null;
+    const t = root.left;
+    root.left = root.right;
+    root.right = t;
+    invertTree(root.left);
+    invertTree(root.right);
+    return root;
+}
+"#,
+            format!(
+                "{tree_class}
+class Solution {{
+    public TreeNode invertTree(TreeNode root) {{
+        if (root == null) return null;
+        TreeNode t = root.left;
+        root.left = root.right;
+        root.right = t;
+        invertTree(root.left);
+        invertTree(root.right);
+        return root;
+    }}
+}}
+"
+            ),
+        ),
+        (
+            "007-maximum-depth-of-binary-tree",
+            r#"
+function maxDepth(root) {
+    if (!root) return 0;
+    return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+}
+"#,
+            format!(
+                "{tree_class}
+class Solution {{
+    public int maxDepth(TreeNode root) {{
+        if (root == null) return 0;
+        return 1 + Math.max(maxDepth(root.left), maxDepth(root.right));
+    }}
+}}
+"
+            ),
+        ),
+        (
+            "008-validate-binary-search-tree",
+            r#"
+function isValidBST(root) {
+    function check(node, low, high) {
+        if (!node) return true;
+        if (node.val <= low || node.val >= high) return false;
+        return check(node.left, low, node.val) && check(node.right, node.val, high);
+    }
+    return check(root, -Infinity, Infinity);
+}
+"#,
+            format!(
+                "{tree_class}
+class Solution {{
+    public boolean isValidBST(TreeNode root) {{
+        return check(root, Long.MIN_VALUE, Long.MAX_VALUE);
+    }}
+    private boolean check(TreeNode node, long low, long high) {{
+        if (node == null) return true;
+        if (node.val <= low || node.val >= high) return false;
+        return check(node.left, low, node.val) && check(node.right, node.val, high);
+    }}
+}}
+"
+            ),
+        ),
+        (
+            "009-binary-tree-level-order-traversal",
+            r#"
+function levelOrder(root) {
+    if (!root) return [];
+    const res = [];
+    const q = [root];
+    while (q.length) {
+        const sz = q.length;
+        const level = [];
+        for (let i = 0; i < sz; i++) {
+            const n = q.shift();
+            level.push(n.val);
+            if (n.left) q.push(n.left);
+            if (n.right) q.push(n.right);
+        }
+        res.push(level);
+    }
+    return res;
+}
+"#,
+            format!(
+                "import java.util.*;{tree_class}
+class Solution {{
+    public int[][] levelOrder(TreeNode root) {{
+        if (root == null) return new int[0][0];
+        java.util.List<java.util.List<Integer>> res = new java.util.ArrayList<>();
+        java.util.Queue<TreeNode> q = new java.util.ArrayDeque<>();
+        q.offer(root);
+        while (!q.isEmpty()) {{
+            int sz = q.size();
+            java.util.List<Integer> level = new java.util.ArrayList<>();
+            for (int i = 0; i < sz; i++) {{
+                TreeNode n = q.poll();
+                level.add(n.val);
+                if (n.left != null) q.offer(n.left);
+                if (n.right != null) q.offer(n.right);
+            }}
+            res.add(level);
+        }}
+        int[][] out = new int[res.size()][];
+        for (int i = 0; i < res.size(); i++) {{
+            out[i] = new int[res.get(i).size()];
+            for (int j = 0; j < res.get(i).size(); j++) out[i][j] = res.get(i).get(j);
+        }}
+        return out;
+    }}
+}}
+"
+            ),
+        ),
+        (
+            "010-kth-smallest-in-bst",
+            r#"
+function kthSmallest(root, k) {
+    let count = 0, result = -1;
+    function inorder(node) {
+        if (!node || result !== -1) return;
+        inorder(node.left);
+        count++;
+        if (count === k) { result = node.val; return; }
+        inorder(node.right);
+    }
+    inorder(root);
+    return result;
+}
+"#,
+            format!(
+                "{tree_class}
+class Solution {{
+    private int count = 0;
+    private int result = -1;
+    public int kthSmallest(TreeNode root, int k) {{
+        count = 0; result = -1;
+        inorder(root, k);
+        return result;
+    }}
+    private void inorder(TreeNode node, int k) {{
+        if (node == null || result != -1) return;
+        inorder(node.left, k);
+        count++;
+        if (count == k) {{ result = node.val; return; }}
+        inorder(node.right, k);
+    }}
+}}
+"
+            ),
+        ),
+        (
+            "011-lowest-common-ancestor",
+            r#"
+function lowestCommonAncestor(root, p, q) {
+    if (!root) return null;
+    if (root.val === p.val || root.val === q.val) return root;
+    const left = lowestCommonAncestor(root.left, p, q);
+    const right = lowestCommonAncestor(root.right, p, q);
+    if (left && right) return root;
+    return left || right;
+}
+"#,
+            format!(
+                "{tree_class}
+class Solution {{
+    public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {{
+        if (root == null) return null;
+        if (root.val == p.val || root.val == q.val) return root;
+        TreeNode left = lowestCommonAncestor(root.left, p, q);
+        TreeNode right = lowestCommonAncestor(root.right, p, q);
+        if (left != null && right != null) return root;
+        return left != null ? left : right;
+    }}
+}}
+"
+            ),
+        ),
+        (
+            "012-diameter-of-binary-tree",
+            r#"
+function diameterOfBinaryTree(root) {
+    let diameter = 0;
+    function height(node) {
+        if (!node) return 0;
+        const lh = height(node.left);
+        const rh = height(node.right);
+        diameter = Math.max(diameter, lh + rh);
+        return 1 + Math.max(lh, rh);
+    }
+    height(root);
+    return diameter;
+}
+"#,
+            format!(
+                "{tree_class}
+class Solution {{
+    private int diameter = 0;
+    public int diameterOfBinaryTree(TreeNode root) {{
+        diameter = 0;
+        height(root);
+        return diameter;
+    }}
+    private int height(TreeNode node) {{
+        if (node == null) return 0;
+        int lh = height(node.left);
+        int rh = height(node.right);
+        diameter = Math.max(diameter, lh + rh);
+        return 1 + Math.max(lh, rh);
+    }}
+}}
+"
+            ),
+        ),
+    ];
+
+    let mut java_available = true;
+    let mut results = serde_json::Map::new();
+
+    for (slug, js_solution, java_solution) in &cases {
+        let bundle = load_dsa_problem(slug);
+
+        let js_report = run_js_problem(&bundle, js_solution, JsBackend::Boa);
+        assert!(
+            js_report.all_passed,
+            "expected JS (Boa) reference solution for {slug} to pass all cases, got: {js_report:#?}"
+        );
+
+        let java_report = run_java_problem(&bundle, java_solution);
+        let java_ok = if let Some(err) = &java_report.compile_error {
+            if err.contains("not found on PATH") {
+                java_available = false;
+                true // toolchain missing: skip assertion
+            } else {
+                panic!(
+                    "Java reference solution for {slug} failed to compile/run: {err}\n{java_report:#?}"
+                );
+            }
+        } else {
+            assert!(
+                java_report.all_passed,
+                "expected Java reference solution for {slug} to pass all cases, got: {java_report:#?}"
+            );
+            true
+        };
+        let _ = java_ok;
+
+        results.insert(
+            slug.to_string(),
+            serde_json::json!({
+                "js_boa_all_passed": js_report.all_passed,
+                "js_cases": js_report.total_count,
+                "java_all_passed": java_report.compile_error.is_none() && java_report.all_passed,
+                "java_cases": java_report.total_count,
+            }),
+        );
+    }
+
+    // Emit verifiable, repeatable artifact
+    let artifact_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("target/e2e_tree_problems_report.json");
+    if let Some(parent) = artifact_path.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    let summary = serde_json::json!({
+        "status": "PASS",
+        "java_available": java_available,
+        "problems": results,
+    });
+    fs::write(
+        &artifact_path,
+        serde_json::to_string_pretty(&summary).unwrap(),
+    )
+    .unwrap();
+    assert!(artifact_path.exists());
+}

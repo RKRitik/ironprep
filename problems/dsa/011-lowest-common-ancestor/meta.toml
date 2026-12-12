@@ -1,0 +1,34 @@
+id = "dsa-011"
+title = "Lowest Common Ancestor of a Binary Tree"
+category = "dsa"
+difficulty = "medium"
+tags = ["tree", "binary-tree", "dfs", "recursion"]
+hints = [
+  "Compare nodes by value (node.val === p.val) since nodes are passed as plain objects.",
+  "If you find p in one subtree and q in the other, the current node is the LCA."
+]
+pseudocode = """
+function lca(root, p, q):
+    if root is null: return null
+    if root matches p or root matches q: return root
+    left = lca(root.left, p, q)
+    right = lca(root.right, p, q)
+    if left and right: return root
+    return left or right
+"""
+
+[[links]]
+title = "MDN — Recursion"
+url = "https://developer.mozilla.org/en-US/docs/Glossary/Recursion"
+
+[dsa_config]
+entry_function = "lowestCommonAncestor"
+java_method_signature = "public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "lca-1"
+question = "When can the current node be confirmed as the LCA during DFS?"
+options = ["p is in left subtree and q is in right subtree (or vice versa)", "Current node is the tree root", "Current node has the minimum value", "Any time we reach a null node"]
+answer_index = 0
+explanation = "If both subtrees report a found node, the current node is the lowest node containing both in its subtree."

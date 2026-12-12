@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Valid BST",
+    "args": [{ "val": 2, "left": { "val": 1, "left": null, "right": null }, "right": { "val": 3, "left": null, "right": null } }],
+    "expected": true
+  },
+  {
+    "name": "Invalid: right child smaller than ancestor",
+    "args": [{ "val": 5, "left": { "val": 1, "left": null, "right": null }, "right": { "val": 4, "left": { "val": 3, "left": null, "right": null }, "right": { "val": 6, "left": null, "right": null } } }],
+    "expected": false
+  },
+  {
+    "name": "Invalid: left child larger than root",
+    "args": [{ "val": 2, "left": { "val": 3, "left": null, "right": null }, "right": null }],
+    "expected": false
+  },
+  {
+    "name": "Empty tree",
+    "args": [null],
+    "expected": true
+  },
+  {
+    "name": "Single node",
+    "args": [{ "val": 1, "left": null, "right": null }],
+    "expected": true
+  },
+  {
+    "name": "Duplicate values violate BST",
+    "args": [{ "val": 2, "left": { "val": 2, "left": null, "right": null }, "right": null }],
+    "expected": false
+  }
+]

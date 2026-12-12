@@ -1,0 +1,27 @@
+[
+  {
+    "name": "Full binary tree levels",
+    "args": [{ "val": 1, "left": { "val": 2, "left": null, "right": { "val": 4, "left": null, "right": null } }, "right": { "val": 3, "left": null, "right": { "val": 5, "left": null, "right": null } } }],
+    "expected": [[1], [2, 3], [4, 5]]
+  },
+  {
+    "name": "Empty tree",
+    "args": [null],
+    "expected": []
+  },
+  {
+    "name": "Single node",
+    "args": [{ "val": 1, "left": null, "right": null }],
+    "expected": [[1]]
+  },
+  {
+    "name": "Two levels with uneven nodes",
+    "args": [{ "val": 1, "left": { "val": 2, "left": null, "right": null }, "right": { "val": 3, "left": { "val": 4, "left": null, "right": null }, "right": null } }],
+    "expected": [[1], [2, 3], [4]]
+  },
+  {
+    "name": "Skewed left chain",
+    "args": [{ "val": 1, "left": { "val": 2, "left": { "val": 3, "left": null, "right": null }, "right": null }, "right": null }],
+    "expected": [[1], [2], [3]]
+  }
+]

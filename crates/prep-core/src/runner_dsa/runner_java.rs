@@ -35,6 +35,7 @@ pub fn generate_java_harness(bundle: &ProblemBundle) -> Result<String, String> {
 
     let param_types = parse_java_param_types(&dsa_cfg.java_method_signature);
     let entry_fn = &dsa_cfg.entry_function;
+    let uses_tree_node = dsa_cfg.java_method_signature.contains("TreeNode");
 
     let mut case_blocks = String::new();
     for (idx, tc) in tests.iter().enumerate() {
@@ -71,6 +72,16 @@ pub fn generate_java_harness(bundle: &ProblemBundle) -> Result<String, String> {
 "#
         ));
     }
+
+    let tree_node_to_json = if uses_tree_node {
+        r#"        if (val instanceof TreeNode) {
+            TreeNode tn = (TreeNode) val;
+            return "{\"val\":" + tn.val + ",\"left\":" + toJson(tn.left) + ",\"right\":" + toJson(tn.right) + "}";
+        }
+"#
+    } else {
+        ""
+    };
 
     Ok(format!(
         r#"import java.io.*;
@@ -153,7 +164,7 @@ public class Harness {{
             }}
             return sb.append("]").toString();
         }}
-        return quote(val.toString());
+{tree_node_to_json}        return quote(val.toString());
     }}
 }}
 "#
@@ -451,7 +462,25 @@ fn json_to_java_literal(val: &Value, expected_type: &str) -> String {
                 format!("new int[]{{{}}}", items.join(", "))
             }
         }
-        Value::Object(_) => "null".to_string(),
+        Value::Object(obj) => {
+            if expected_type == "TreeNode" {
+                let val = obj
+                    .get("val")
+                    .map(|v| json_to_java_literal(v, "int"))
+                    .unwrap_or_else(|| "0".to_string());
+                let left = obj
+                    .get("left")
+                    .map(|v| json_to_java_literal(v, "TreeNode"))
+                    .unwrap_or_else(|| "null".to_string());
+                let right = obj
+                    .get("right")
+                    .map(|v| json_to_java_literal(v, "TreeNode"))
+                    .unwrap_or_else(|| "null".to_string());
+                format!("new TreeNode({val}, {left}, {right})")
+            } else {
+                "null".to_string()
+            }
+        }
     }
 }
 
