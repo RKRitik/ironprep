@@ -1,137 +1,90 @@
-# IronPrep — Native Rust All-in-One Backend Interview Platform
+# IronPrep
 
-IronPrep is a native, GPU-accelerated desktop application written purely in **Rust + GPUI** for backend engineering interview preparation. It unifies **DSA (JavaScript & Java)**, **SQL & Database Index Tuning (SQLZoo-style + Query Plan Assertions)**, and **System Design (Scaling MCQs + Interactive 2D Architecture Whiteboard)** into a single binary backed entirely by Git-friendly flat files.
-
-See also:
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — Data contracts, file schemas, execution sub-engines, and 2D whiteboard design.
-- [AGENTS.md](./AGENTS.md) — Strict agent rules, dependency pinning guidance, and phased implementation milestones.
-
----
+IronPrep is a native desktop app for practicing backend engineering interviews. It brings coding problems, SQL exercises, and system design practice into one workspace built with Rust and GPUI.
 
 ## Screenshots
 
-> Add screenshots to `docs/screenshots/` and they will render here.
+| Problem workspace | Problem tags |
+| --- | --- |
+| ![IronPrep problem workspace](docs/screenshots/workspace.png) | ![IronPrep problem tags](docs/screenshots/tags-expanded.png) |
 
-| Problem Browser & Workspace | SQL / DSA Workspace |
-|---|---|
-| ![IronPrep main workspace](docs/screenshots/workspace.png) | ![IronPrep SQL workspace](docs/screenshots/sql-workspace.png) |
+## Features
 
----
+- **Coding practice:** Solve problems in JavaScript or Java. Run test cases, review their results, and format code from the editor.
+- **SQL practice:** Work against an in-memory SQLite database. Inspect the schema, compare query results with the reference, and review `EXPLAIN QUERY PLAN` output.
+- **System design:** Answer multiple-choice questions and sketch architectures on a pan-and-zoom canvas.
+- **Study tools:** Use hints, track solved problems, and revisit completed problems with spaced-repetition reminders.
+- **External editors:** Open a problem's workspace folder in your editor. Saving a solution or query triggers a rerun in IronPrep.
+- **Problem filters:** Search by title and filter by category, difficulty, tag, or review status.
 
-## Where Things Are Stored (Single-EXE Friendly)
+## Download
 
-IronPrep works from a single executable — no repo checkout required.
+Download an x64 build for [Windows or Linux from GitHub Releases](https://github.com/RKRitik/ironprep/releases). Each release includes the executable and a compressed archive.
 
-| Data | Location |
-|---|---|
-| Progress, solution code, SQL, canvas, layout | `%LOCALAPPDATA%\IronPrep\user_workspace\` (platform data dir on Linux/macOS) |
-| Built-in problem bank | Embedded in the binary, extracted to `%LOCALAPPDATA%\IronPrep\bundled-problems\<version>\` on first run |
-| GitHub-synced problem bank | `%LOCALAPPDATA%\IronPrep\synced-problems\` (used automatically when present) |
-| Local problem override | `IRONPREP_HOME\problems\` or a `problems/` folder next to the executable / cwd |
+The problem bank is included with the app and can be refreshed from the sidebar without installing a new app build.
 
-Resolution order: **local override → GitHub-synced pack → bundled pack**.
+## Build from source
 
-Click **Sync problems** in the sidebar to pull the latest `problems/` folder from the public GitHub repo without rebuilding the exe. User state always stays under the app-data `user_workspace/`, except in portable mode (if a `user_workspace/` folder exists next to the exe or cwd it is used instead).
+You will need the Rust stable toolchain. On Windows, use the MSVC toolchain and install the Windows SDK. Java problems require a JDK with `javac` available on `PATH`. JavaScript runs in the embedded Boa engine; Node.js can be used as a fallback.
 
----
+Build and launch the app with:
 
-## Workspace & Directory Layout
-
-```text
-ironprep/
-├── Cargo.toml                      # Cargo workspace root
-├── README.md
-├── ARCHITECTURE.md
-├── AGENTS.md
-├── .gitignore                      # Ignores /target and /user_workspace
-├── crates/
-│   ├── prep-core/                  # Pure Rust engine (NO UI dependencies)
-│   │   ├── Cargo.toml
-│   │   └── src/
-│   │       ├── lib.rs
-│   │       ├── model.rs            # Serde structs for meta.toml, tests, MCQs, Diagram JSON
-│   │       ├── loader.rs           # Scans ./problems/* and builds in-memory index
-│   │       ├── workspace.rs        # Manages ./user_workspace/* + `notify` file watcher
-│   │       ├── runner_js.rs        # Embedded `boa_engine` + optional local `node` runner
-│   │       ├── runner_java.rs      # `javac` compiler + single-JVM batch test harness
-│   │       └── runner_sql.rs       # In-memory `rusqlite` diff grader + EXPLAIN QUERY PLAN analyzer
-│   └── prep-app/                   # Native GPUI desktop application
-│       ├── Cargo.toml
-│       └── src/
-│           ├── main.rs             # GPUI Application bootstrap & global keybindings
-│           ├── state.rs            # AppState entity, active problem, async task dispatch
-│           └── views/
-│               ├── shell.rs        # 3-pane resizable dock layout (Sidebar | Prompt | Workspace)
-│               ├── sidebar.rs      # Searchable problem tree + category/difficulty filters
-│               ├── prompt_pane.rs  # Markdown viewer + clickable `cx.open_url` reading chips
-│               ├── dsa_pane.rs     # JS/Java code editor + test case tabs + latency/stdout panel
-│               ├── sql_pane.rs     # Schema inspector + SQL editor + Result Diff Table + Plan tree
-│               └── sysdesign/
-│                   ├── mod.rs      # Split view: MCQ Quiz Cards + Architecture Whiteboard
-│                   ├── mcq_view.rs # Interactive radio cards with instant trade-off explanations
-│                   └── canvas.rs   # Custom GPUI 2D pan/zoom node-and-edge sketchboard
-├── problems/                       # Community-contributed static problem bank
-│   ├── dsa/
-│   │   └── 001-two-sum/
-│   │       ├── meta.toml
-│   │       ├── prompt.md
-│   │       ├── starter.js
-│   │       ├── starter.java
-│   │       └── tests.json
-│   ├── sql/
-│   │   ├── 001-nobel-aggregates/
-│   │   │   ├── meta.toml
-│   │   │   ├── prompt.md
-│   │   │   ├── setup.sql           # DDL + seed rows (or recursive CTE bulk generator)
-│   │   │   └── solution.sql        # Reference query used for automatic result-set diffing
-│   │   └── 002-composite-index-tuning/
-│   │       ├── meta.toml           # Includes [sql_config] assertions for EXPLAIN QUERY PLAN
-│   │       ├── prompt.md
-│   │       ├── setup.sql           # Generates 200k+ rows via recursive CTE in <100ms
-│   │       └── solution.sql
-│   └── system-design/
-│       └── 001-distributed-rate-limiter/
-│           ├── meta.toml           # Includes [[links]] and [[mcqs]]
-│           ├── prompt.md
-│           ├── starter.canvas.json
-│           └── reference.canvas.json
-└── user_workspace/                 # Git-ignored local user saves & scratchpad
-    ├── progress.json               # Solved status, MCQ scores, timestamps
-    ├── dsa/001-two-sum/
-    │   ├── Solution.js
-    │   └── Solution.java
-    ├── sql/002-composite-index-tuning/
-    │   └── query.sql
-    └── system-design/001-distributed-rate-limiter/
-        └── design.canvas.json
+```sh
+cargo run -p prep-app
 ```
 
----
+Create an optimized build with:
 
-## Recommended Dependencies (`Cargo.toml` Reference)
+```sh
+cargo build --release -p prep-app
+```
 
-> **Version Pinning Note:** `gpui-component` (`0.12.x`) pins a specific `gpui` revision. Inspect `cargo tree -p gpui-component` or import `gpui` via `gpui-component`'s dependency tree so both share the exact same `gpui` crate instance.
+On Linux, install the GPUI build dependencies first:
 
-- **UI Layer (`crates/prep-app`):**
-  - `gpui-component = "0.12"` (provides split panes, virtualized tables, tabs, buttons, markdown, and code inputs with Tree-sitter highlighting)
-  - `gpui` (matched to `gpui-component`'s dependency version)
-- **Core Engine (`crates/prep-core`):**
-  - `tokio = { version = "1", features = ["full"] }` (async process spawning & timers)
-  - `serde = { version = "1", features = ["derive"] }`, `serde_json = "1"`, `toml = "0.8"`
-  - `rusqlite = { version = "0.43", features = ["bundled"] }` (compiles SQLite directly into binary; zero external DB setup)
-  - `boa_engine = "0.22"` (pure-Rust embedded ECMAScript engine for zero-dependency JS execution, with fallback option to system `node`)
-  - `notify = "7"` (cross-platform filesystem watcher for BYO-editor auto-run on save)
-  - `anyhow = "1"`, `thiserror = "2"`, `tempfile = "3"`
+```sh
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends \
+  libxcb1-dev \
+  libxkbcommon-dev \
+  libxkbcommon-x11-dev \
+  libwayland-dev \
+  libvulkan-dev \
+  libfontconfig1-dev \
+  libasound2-dev \
+  libssl-dev \
+  pkg-config
+```
 
----
+## Files and problem content
 
-## Roadmap Summary
+The problem bank lives in `problems/` and is versioned with the repository. User work is stored in the operating system's local app data directory by default. IronPrep uses a `user_workspace/` folder next to the current directory or executable when running in portable mode. Set `IRONPREP_HOME` to use `<path>/problems` and `<path>/user_workspace`.
 
-1. **Milestone 1:** Workspace Bootstrap & `prep-core` Loader
-2. **Milestone 2:** GPUI App Shell, Problem Browser & Reading Links
-3. **Milestone 3:** SQLZoo + Index Query Plan Engine & UI
-4. **Milestone 4:** JS & Java LeetCode Execution Engine & UI
-5. **Milestone 5:** System Design MCQs & GPUI 2D Architecture Whiteboard
-6. **Milestone 6:** Problem Scaffolding CLI & Polish
+IronPrep looks for problem content in this order: an external `problems/` folder, a previously synced problem bank, then the copy bundled with the app. Use **Sync problems** in the sidebar to update the synced bank.
 
-See [AGENTS.md](./AGENTS.md) for detailed milestone checklists.
+Problems are plain files, so new exercises can be contributed without changing Rust code. A problem folder contains a `meta.toml` and `prompt.md`, plus category-specific files such as `tests.json`, `setup.sql`, `solution.sql`, or canvas JSON. See [ARCHITECTURE.md](ARCHITECTURE.md) for the schemas and details.
+
+```text
+problems/
+  dsa/<problem>/
+  sql/<problem>/
+  system-design/<problem>/
+user_workspace/                 # local user data; not committed
+```
+
+## Project structure
+
+- `crates/prep-core` loads problem files, manages user workspaces, watches for external edits, and runs or grades solutions.
+- `crates/prep-app` contains the GPUI desktop interface.
+- `problems/` contains the bundled, Git-native problem bank.
+
+## Checks
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test -p prep-core
+```
+
+## License
+
+IronPrep is licensed under the MIT License. See [LICENSE](LICENSE).
