@@ -1,4 +1,4 @@
-﻿[package]
+[package]
 name = "prep-core"
 version.workspace = true
 edition.workspace = true
