@@ -1,7 +1,7 @@
 use prep_core::error::ConfigIssue;
 use prep_core::layout::{WindowBoundsConfig, WorkspaceLayout, load_layout, save_layout};
 use prep_core::loader::{ProblemFilter, ProblemRegistry, collect_available_tags};
-use prep_core::model::{Category, Difficulty, ProblemBundle};
+use prep_core::model::{CanvasDocument, Category, Difficulty, ProblemBundle, ProblemContent};
 use prep_core::problem_sync;
 use prep_core::scratchpad::{ScratchpadDocument, load_scratchpad, save_scratchpad};
 use prep_core::spaced_repetition::{SolvedRecord, is_due_for_review, now_epoch_secs};
@@ -353,5 +353,34 @@ impl AppState {
             ..WorkspaceLayout::default()
         };
         self.save_layout();
+    }
+
+    pub fn load_design_canvas(&self, slug: &str) -> Option<CanvasDocument> {
+        let path = self
+            .user_workspace_dir
+            .join("system-design")
+            .join(slug)
+            .join("design.canvas.json");
+        let raw = std::fs::read_to_string(path).ok()?;
+        serde_json::from_str(&raw).ok()
+    }
+
+    pub fn reference_canvas_for(&self, slug: &str) -> Option<CanvasDocument> {
+        let bundle = self.problems.iter().find(|p| p.slug == slug)?;
+        match &bundle.content {
+            ProblemContent::SystemDesign {
+                reference_canvas, ..
+            } => Some(reference_canvas.clone()),
+            _ => None,
+        }
+    }
+
+    pub fn save_design_canvas(&self, slug: &str, document: &CanvasDocument) {
+        let dir = self.user_workspace_dir.join("system-design").join(slug);
+        if std::fs::create_dir_all(&dir).is_ok()
+            && let Ok(raw) = serde_json::to_string_pretty(document)
+        {
+            let _ = std::fs::write(dir.join("design.canvas.json"), raw);
+        }
     }
 }

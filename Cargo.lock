@@ -4950,17 +4950,18 @@ checksum = "925383efa346730478fb4838dbe9137d2a47675ad789c546d150a6e1dd4ab31c"
 
 [[package]]
 name = "prep-app"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "gpui-component",
  "gpui-pre",
  "gpui-pre-platform",
  "prep-core",
+ "serde_json",
 ]
 
 [[package]]
 name = "prep-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "boa_engine",
  "dirs 6.0.0",

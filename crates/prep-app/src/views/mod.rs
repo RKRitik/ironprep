@@ -7,3 +7,4 @@ pub mod shell;
 pub mod sidebar;
 pub mod sql;
 pub mod study_aids;
+pub mod system_design;

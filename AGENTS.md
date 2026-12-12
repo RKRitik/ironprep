@@ -66,3 +66,16 @@ Execute these milestones sequentially. Ensure `cargo check --workspace` and `car
 
 - [ ] Add subcommand support (`cargo run -- new sql my-new-problem`) that scaffolds a compliant folder template under `./problems/` so you and open-source contributors can author new questions in seconds.
 - [ ] Add global keyboard shortcuts (`Cmd+K` problem quick-switcher, `Cmd+Enter` run tests/query, `Cmd+S` save workspace/canvas).
+
+### Milestone 7: Multi-PC User State Sync & Auto-Update
+
+- [ ] Add sync foundations in `crates/prep-core/src/sync/`: stable device ID, file hashes, sync manifest, dirty-file queue, atomic writes, retry/backoff, and offline-safe state.
+- [ ] Keep synced user state separate from the Git-native `./problems/` registry; sync only `user_workspace/` data.
+- [ ] Merge `progress.json` by problem ID instead of whole-file last-write-wins: solved state, review count, solved timestamp, and last-reviewed timestamp must converge across devices.
+- [ ] Add optimistic revision-based conflict detection for SQL, JavaScript, Java, and canvas files; preserve conflicts as recoverable copies under `user_workspace/sync/conflicts/`.
+- [ ] Add an authenticated sync backend/client with encrypted transport, OS credential-store token handling, upload/download manifests, and account/device status.
+- [ ] Add GPUI sync controls and states: sign in/out, sync now, last synced, offline, syncing, failure, retry, and conflict notifications.
+- [ ] Add E2E tests that simulate two PCs editing progress and workspace files concurrently, including offline replay and conflict recovery.
+- [ ] Harden problem-bank auto-update: check on startup and periodically, stage into `incoming/`, validate before activation, atomically swap `current/`, retain `previous/` for rollback, and never overwrite an external local `problems/` directory.
+- [ ] Add application binary update flow from GitHub Releases: version check, user approval, SHA-256/signature verification, platform updater, restart install, rollback metadata, and preservation of `user_workspace/`.
+- [ ] Add update preferences with problem-bank updates enabled by default and binary installation requiring explicit user approval by default.

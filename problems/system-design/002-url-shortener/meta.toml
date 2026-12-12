@@ -22,3 +22,25 @@ options = [
 ]
 answer_index = 1
 explanation = "Range-based counter allocation lets each app server generate unique IDs locally in memory with zero per-request network coordination, and Base62 encoding guarantees compact 7-character collision-free codes."
+
+[[mcqs]]
+id = "q2"
+question = "What is the safest redirect-path fallback when Redis is unavailable during a hot-key spike?"
+options = [
+  "Read the replicated key-value store, apply request coalescing for the same code, and repopulate cache with a bounded TTL",
+  "Return 404 until Redis recovers so the database is protected",
+  "Send every request to the primary database with no admission control"
+]
+answer_index = 0
+explanation = "The durable store is the correctness fallback, while coalescing and bounded cache admission prevent one hot code from creating a database stampede."
+
+[[mcqs]]
+id = "q3"
+question = "Which choice keeps click analytics from threatening the redirect latency SLO?"
+options = [
+  "Write analytics synchronously before returning the redirect",
+  "Publish a compact click event to a durable queue and process it asynchronously",
+  "Log the full request body into the URL mapping row on every redirect"
+]
+answer_index = 1
+explanation = "A queue creates a latency and availability boundary: the redirect remains fast even when analytics consumers or warehouses are delayed."

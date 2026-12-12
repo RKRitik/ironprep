@@ -41,6 +41,26 @@
       "width": 180.0,
       "height": 72.0,
       "notes": "Durable partition by short_code"
+    },
+    {
+      "id": "n5",
+      "kind": "CDN",
+      "label": "Edge CDN",
+      "x": 500.0,
+      "y": 0.0,
+      "width": 150.0,
+      "height": 72.0,
+      "notes": "Absorbs globally popular redirects"
+    },
+    {
+      "id": "n6",
+      "kind": "Queue",
+      "label": "Click Events",
+      "x": 740.0,
+      "y": 180.0,
+      "width": 150.0,
+      "height": 72.0,
+      "notes": "Async analytics, outside redirect critical path"
     }
   ],
   "edges": [
@@ -63,6 +83,20 @@
       "from_node": "n2",
       "to_node": "n4",
       "label": "Read miss / Write",
+      "style": "dashed"
+    },
+    {
+      "id": "e4",
+      "from_node": "n2",
+      "to_node": "n5",
+      "label": "Cacheable GET",
+      "style": "solid"
+    },
+    {
+      "id": "e5",
+      "from_node": "n2",
+      "to_node": "n6",
+      "label": "Async click event",
       "style": "dashed"
     }
   ]

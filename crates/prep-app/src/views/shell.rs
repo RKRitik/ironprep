@@ -8,6 +8,7 @@ use crate::views::pane_chrome::{ScrollZoomCapture, render_pane_slot};
 use crate::views::prompt_pane::PromptPaneView;
 use crate::views::sidebar::SidebarView;
 use crate::views::sql::SqlPaneView;
+use crate::views::system_design::SystemDesignView;
 use gpui::*;
 use gpui_component::button::{Button, ButtonVariants};
 use gpui_component::resizable::{h_resizable, resizable_panel};
@@ -21,6 +22,7 @@ pub struct ShellView {
     prompt_pane: Entity<PromptPaneView>,
     sql_pane: Entity<SqlPaneView>,
     dsa_pane: Entity<DsaPaneView>,
+    system_design: Entity<SystemDesignView>,
     layout_epoch: u64,
     _subscriptions: Vec<Subscription>,
 }
@@ -38,6 +40,7 @@ impl ShellView {
         let prompt_pane = cx.new(|cx| PromptPaneView::new(app_state.clone(), cx));
         let sql_pane = cx.new(|cx| SqlPaneView::new(app_state.clone(), window, cx));
         let dsa_pane = cx.new(|cx| DsaPaneView::new(app_state.clone(), window, cx));
+        let system_design = cx.new(|cx| SystemDesignView::new(app_state.clone(), window, cx));
 
         let bounds_sub = cx.observe_window_bounds(window, |this, window, cx| {
             let wb = window.window_bounds();
@@ -61,6 +64,7 @@ impl ShellView {
             prompt_pane,
             sql_pane,
             dsa_pane,
+            system_design,
             layout_epoch: 0,
             _subscriptions: vec![bounds_sub],
         }
@@ -280,43 +284,7 @@ impl ShellView {
             Category::SystemDesign => {}
         }
 
-        let workspace_file = format!(
-            "user_workspace/system-design/{}/design.canvas.json",
-            bundle.slug
-        );
-
-        div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .bg(cx.theme().background)
-            .child(
-                div().flex().flex_col().flex_1().p_5().gap_3().child(
-                    div()
-                        .p_4()
-                        .rounded(cx.theme().radius_lg)
-                        .bg(cx.theme().secondary)
-                        .border_1()
-                        .border_color(cx.theme().border)
-                        .flex()
-                        .flex_col()
-                        .gap_2()
-                        .child(
-                            div()
-                                .text_sm()
-                                .font_semibold()
-                                .text_color(cx.theme().foreground)
-                                .child(format!("{} ({})", bundle.meta.title, bundle.meta.id)),
-                        )
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(cx.theme().muted_foreground)
-                                .child(format!("BYO-Editor target: {workspace_file}")),
-                        ),
-                ),
-            )
-            .into_any_element()
+        self.system_design.clone().into_any_element()
     }
 }
 
