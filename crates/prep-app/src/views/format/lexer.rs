@@ -16,12 +16,9 @@ fn lex_mode(source: &str, sql: bool) -> Vec<String> {
             continue;
         }
         let start = i;
-        if sql && chars[i] == '-' && chars.get(i + 1) == Some(&'-') {
-            i += 2;
-            while i < chars.len() && chars[i] != '\n' {
-                i += 1;
-            }
-        } else if chars[i] == '/' && chars.get(i + 1) == Some(&'/') {
+        if (sql && chars[i] == '-' && chars.get(i + 1) == Some(&'-'))
+            || (chars[i] == '/' && chars.get(i + 1) == Some(&'/'))
+        {
             i += 2;
             while i < chars.len() && chars[i] != '\n' {
                 i += 1;
