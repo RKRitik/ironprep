@@ -237,12 +237,12 @@ impl CanvasView {
         let dx = f32::from(event.position.x - last.x) / self.document.viewport.zoom;
         let dy = f32::from(event.position.y - last.y) / self.document.viewport.zoom;
         self.last_pointer = Some(event.position);
-        if let Some(id) = &self.selected {
-            if let Some(node) = self.document.nodes.iter_mut().find(|n| &n.id == id) {
-                node.x += dx;
-                node.y += dy;
-                cx.notify();
-            }
+        if let Some(id) = &self.selected
+            && let Some(node) = self.document.nodes.iter_mut().find(|n| &n.id == id)
+        {
+            node.x += dx;
+            node.y += dy;
+            cx.notify();
         }
     }
     fn mouse_up(&mut self, _event: &MouseUpEvent, _window: &mut Window, cx: &mut Context<Self>) {
