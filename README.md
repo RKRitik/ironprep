@@ -19,7 +19,7 @@ IronPrep is a native desktop app for practicing backend engineering interviews. 
 
 ## Download
 
-Download an x64 build for [Windows or Linux from GitHub Releases](https://github.com/RKRitik/ironprep/releases). Each release includes the executable and a compressed archive.
+Download a build for [Windows, Linux (x64), or macOS (Apple Silicon `.dmg`) from GitHub Releases](https://github.com/RKRitik/ironprep/releases).
 
 The problem bank is included with the app and can be refreshed from the sidebar without installing a new app build.
 
@@ -27,7 +27,7 @@ The problem bank is included with the app and can be refreshed from the sidebar 
 
 IronPrep uses Conventional Commits to prepare releases. A `fix:` commit bumps the patch version; a `feat:` commit bumps the minor version. A breaking change (marked with `!` or a `BREAKING CHANGE:` footer) also bumps the minor version while IronPrep is below `1.0.0`. Documentation and maintenance commits do not trigger a release.
 
-When changes are ready, GitHub Actions opens or updates a release pull request with the version and changelog. Merging that pull request creates the GitHub Release and attaches the Windows and Linux builds.
+When changes are ready, GitHub Actions opens or updates a release pull request with the version and changelog. Merging that pull request creates the GitHub Release and attaches the Windows, Linux, and macOS builds.
 
 ## Build from source
 
@@ -43,6 +43,14 @@ Create an optimized build with:
 
 ```sh
 cargo build --release -p prep-app
+```
+
+On macOS, install full Xcode (not only Command Line Tools) and the Metal Toolchain before building:
+
+```sh
+sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+sudo xcodebuild -license accept
+xcodebuild -downloadComponent MetalToolchain
 ```
 
 On Linux, install the GPUI build dependencies first:

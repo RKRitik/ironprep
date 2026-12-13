@@ -75,6 +75,16 @@ jobs:
             libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
             libvulkan-dev libfontconfig1-dev libasound2-dev libssl-dev pkg-config
 
+      - name: Initialize Xcode and Metal Toolchain
+        if: runner.os == 'macOS'
+        run: |
+          sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
+          sudo xcodebuild -runFirstLaunch
+          if ! xcrun -sdk macosx metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun -sdk macosx metal --version
+
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
@@ -97,13 +107,47 @@ jobs:
           Copy-Item target/release/prep-app.exe dist/IronPrep-windows-x64.exe
           Compress-Archive -Path dist/IronPrep-windows-x64.exe -DestinationPath dist/IronPrep-windows-x64.zip -Force
 
-      - name: Package macOS executable
+      - name: Package macOS app bundle and DMG
         if: runner.os == 'macOS'
         run: |
-          mkdir -p dist
-          cp target/release/prep-app dist/IronPrep-macos-arm64
-          chmod +x dist/IronPrep-macos-arm64
-          tar -czf dist/IronPrep-macos-arm64.tar.gz -C dist IronPrep-macos-arm64
+          APP_VERSION="$(sed -n 's/^version = "\(.*\)"/\1/p' crates/prep-app/Cargo.toml | head -n 1)"
+          APP_DIR="dist/IronPrep.app"
+          mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources" dist/dmg-root
+          cp target/release/prep-app "$APP_DIR/Contents/MacOS/prep-app"
+          chmod +x "$APP_DIR/Contents/MacOS/prep-app"
+          cat > "$APP_DIR/Contents/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key>
+            <string>IronPrep</string>
+            <key>CFBundleDisplayName</key>
+            <string>IronPrep</string>
+            <key>CFBundleIdentifier</key>
+            <string>com.ironprep.app</string>
+            <key>CFBundleExecutable</key>
+            <string>prep-app</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>CFBundleVersion</key>
+            <string>${APP_VERSION}</string>
+            <key>CFBundleShortVersionString</key>
+            <string>${APP_VERSION}</string>
+            <key>LSMinimumSystemVersion</key>
+            <string>12.0</string>
+            <key>NSHighResolutionCapable</key>
+            <true/>
+            <key>NSSupportsAutomaticGraphicsSwitching</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          codesign --force --deep --sign - "$APP_DIR"
+          cp -R "$APP_DIR" dist/dmg-root/
+          ln -s /Applications dist/dmg-root/Applications
+          hdiutil create -volname "IronPrep" -srcfolder dist/dmg-root -ov -format UDZO "dist/IronPrep-macos-arm64.dmg"
+          rm -rf dist/dmg-root "$APP_DIR"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
