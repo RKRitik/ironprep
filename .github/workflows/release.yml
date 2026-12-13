@@ -3,7 +3,7 @@ name: Build & Release
 on:
   push:
     branches: [main]
-    tags: ['v0.*']
+    tags: ['v0.*', '0.*']
     paths:
       - 'crates/**'
       - 'Cargo.toml'
@@ -52,7 +52,7 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     needs: release_please
-    if: ${{ always() && needs.release_please.result != 'failure' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v0.') || github.event_name == 'workflow_dispatch') }}
+    if: ${{ always() && needs.release_please.result != 'failure' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v0.') || startsWith(github.ref, 'refs/tags/0.') || github.event_name == 'workflow_dispatch') }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -115,7 +115,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [release_please, build]
-    if: ${{ always() && needs.build.result == 'success' && (needs.release_please.outputs.release_created == 'true' || startsWith(github.ref, 'refs/tags/v0.')) }}
+    if: ${{ always() && needs.build.result == 'success' && (needs.release_please.outputs.release_created == 'true' || startsWith(github.ref, 'refs/tags/v0.') || startsWith(github.ref, 'refs/tags/0.')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Download platform artifacts
