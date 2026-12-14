@@ -23,6 +23,15 @@
 
 ---
 
+## 2b. Releases & Problem-Only Changes
+
+- **Problem changes must never trigger a binary release.** Installed apps receive new problems via problem-bank sync from `main`, independent of app versions.
+- The structural guards already enforce this: the release workflow triggers only on `crates/**` (and root manifests), and release-please packages are scoped to `crates/prep-core` / `crates/prep-app` paths — `problems/**` belongs to no package.
+- Keep commits separated so the guards can work: a commit that adds/changes problems must contain **only** `problems/**` files (use `feat(problems):` / `fix(problems):`). Never mix `problems/**` with `crates/**` in one commit.
+- E2E tests verifying new problems go in a **separate** `test:` commit (non-releasing type), not bundled into the problems commit.
+
+---
+
 ## 3. Phased Implementation Milestones (Agent Execution Plan)
 
 Execute these milestones sequentially. Ensure `cargo check --workspace` and `cargo test --workspace` pass cleanly at the end of every milestone before starting the next.
