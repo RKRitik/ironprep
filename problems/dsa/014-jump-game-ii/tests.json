@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Standard two-jump finish",
+    "args": [[2, 3, 1, 1, 4]],
+    "expected": 2
+  },
+  {
+    "name": "Zero in the middle",
+    "args": [[2, 3, 0, 1, 4]],
+    "expected": 2
+  },
+  {
+    "name": "Single element needs no jumps",
+    "args": [[1]],
+    "expected": 0
+  },
+  {
+    "name": "Each step advances one",
+    "args": [[1, 2, 3]],
+    "expected": 2
+  },
+  {
+    "name": "Large first jump",
+    "args": [[3, 2, 1, 1, 4]],
+    "expected": 2
+  },
+  {
+    "name": "One jump straight to the end",
+    "args": [[5, 1, 1, 1, 1]],
+    "expected": 1
+  }
+]

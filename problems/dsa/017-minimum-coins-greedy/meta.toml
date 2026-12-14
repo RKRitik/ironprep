@@ -1,0 +1,40 @@
+id = "dsa-017"
+title = "Minimum Coins (Greedy, Canonical Denominations)"
+category = "dsa"
+difficulty = "easy"
+tags = ["greedy", "array", "sorting"]
+hints = [
+  "Sort the denominations descending — input order is not guaranteed.",
+  "For canonical systems (each coin divides larger ones evenly enough, like US currency), taking the largest possible coin first is optimal."
+]
+pseudocode = """
+count = 0
+remaining = amount
+for coin in denominations sorted descending:
+    count += remaining // coin
+    remaining %= coin
+return count
+"""
+
+[[links]]
+title = "MDN — Array.prototype.sort"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+
+[dsa_config]
+entry_function = "minCoins"
+java_method_signature = "public int minCoins(int[] coins, int amount)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "coins-1"
+question = "When is the greedy coin-change strategy guaranteed optimal?"
+options = ["For canonical coin systems like US denominations", "For every denomination set", "Only when a 1-coin exists", "Never"]
+answer_index = 0
+explanation = "Greedy fails on arbitrary denominations (e.g. [1,3,4] for 6). Canonical systems such as US coins have the property that greedy is optimal."
+
+[[mcqs]]
+id = "coins-2"
+question = "Why sort descending before applying greedy?"
+options = ["So the largest usable denomination is taken first", "To remove duplicates", "Sorting is optional flair", "To make the array unique"]
+answer_index = 0
+explanation = "The greedy invariant needs the biggest coin first; input order cannot be trusted."

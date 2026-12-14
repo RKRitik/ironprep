@@ -1,0 +1,51 @@
+[
+  {
+    "name": "LeetCode classic example",
+    "args": [
+      "ababcbacadefegdehijhklij"
+    ],
+    "expected": [
+      9,
+      7,
+      8
+    ]
+  },
+  {
+    "name": "Late-occurring character forces single partition",
+    "args": [
+      "eccbbbbdecdddefe"
+    ],
+    "expected": [
+      16
+    ]
+  },
+  {
+    "name": "Single character",
+    "args": [
+      "a"
+    ],
+    "expected": [
+      1
+    ]
+  },
+  {
+    "name": "Independent character blocks",
+    "args": [
+      "aaabbbccc"
+    ],
+    "expected": [
+      3,
+      3,
+      3
+    ]
+  },
+  {
+    "name": "Alternating pair stays together",
+    "args": [
+      "abab"
+    ],
+    "expected": [
+      4
+    ]
+  }
+]

@@ -1,0 +1,44 @@
+id = "dsa-016"
+title = "Partition Labels"
+category = "dsa"
+difficulty = "medium"
+tags = ["greedy", "string", "hash-map"]
+hints = [
+  "First pass: record the last index of every character.",
+  "Second pass: extend the current partition while i < last index of any character seen so far."
+]
+pseudocode = """
+last = last index of each char in s
+result = []
+start = 0
+end = 0
+for i, ch in enumerate(s):
+    end = max(end, last[ch])
+    if i == end:
+        result.push(end - start + 1)
+        start = i + 1
+return result
+"""
+
+[[links]]
+title = "MDN — String indices"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/length"
+
+[dsa_config]
+entry_function = "partitionLabels"
+java_method_signature = "public int[] partitionLabels(String s)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "partition-1"
+question = "Why precompute the last occurrence of each character?"
+options = ["A partition may only close once every character inside has been fully contained", "To sort the string", "To count duplicates", "It is not needed"]
+answer_index = 0
+explanation = "A character that appears later forces the partition to extend; the last-occurrence map tells you exactly how far it must extend."
+
+[[mcqs]]
+id = "partition-2"
+question = "The greedy choice here is to close a partition:"
+options = ["As early as possible once all contained characters are finished", "As late as possible", "Every fixed size 26", "Only at the very end"]
+answer_index = 0
+explanation = "Closing each partition at the earliest valid point yields the maximum number of partitions — the greedy optimum."

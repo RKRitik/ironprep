@@ -564,3 +564,257 @@ class Solution {{
     .unwrap();
     assert!(artifact_path.exists());
 }
+
+// ============================================================================
+// E2E TEST: Greedy problems pass canonical solutions on both JS and Java runners
+// ============================================================================
+
+#[test]
+fn e2e_greedy_problems_pass_reference_solutions() {
+    let cases: Vec<(&str, &str, &str)> = vec![
+        (
+            "013-minimum-arrows-to-burst-balloons",
+            r#"
+function findMinArrowShots(points) {
+    const sorted = [...points].sort((a, b) => a[1] - b[1]);
+    let arrows = 0;
+    let arrowX = -Infinity;
+    for (const [start, end] of sorted) {
+        if (arrowX < start) {
+            arrows++;
+            arrowX = end;
+        }
+    }
+    return arrows;
+}
+"#,
+            r#"
+import java.util.*;
+
+class Solution {
+    public int findMinArrowShots(int[][] points) {
+        Arrays.sort(points, (a, b) -> Integer.compare(a[1], b[1]));
+        int arrows = 0;
+        int arrowX = Integer.MIN_VALUE;
+        for (int[] p : points) {
+            if (arrowX < p[0]) {
+                arrows++;
+                arrowX = p[1];
+            }
+        }
+        return arrows;
+    }
+}
+"#,
+        ),
+        (
+            "014-jump-game-ii",
+            r#"
+function jump(nums) {
+    let jumps = 0;
+    let rangeEnd = 0;
+    let farthest = 0;
+    for (let i = 0; i < nums.length - 1; i++) {
+        farthest = Math.max(farthest, i + nums[i]);
+        if (i === rangeEnd) {
+            jumps++;
+            rangeEnd = farthest;
+        }
+    }
+    return jumps;
+}
+"#,
+            r#"
+class Solution {
+    public int jump(int[] nums) {
+        int jumps = 0;
+        int rangeEnd = 0;
+        int farthest = 0;
+        for (int i = 0; i < nums.length - 1; i++) {
+            farthest = Math.max(farthest, i + nums[i]);
+            if (i == rangeEnd) {
+                jumps++;
+                rangeEnd = farthest;
+            }
+        }
+        return jumps;
+    }
+}
+"#,
+        ),
+        (
+            "015-gas-station",
+            r#"
+function canCompleteCircuit(gas, cost) {
+    let total = 0;
+    let tank = 0;
+    let start = 0;
+    for (let i = 0; i < gas.length; i++) {
+        total += gas[i] - cost[i];
+        tank += gas[i] - cost[i];
+        if (tank < 0) {
+            start = i + 1;
+            tank = 0;
+        }
+    }
+    return total >= 0 ? start : -1;
+}
+"#,
+            r#"
+class Solution {
+    public int canCompleteCircuit(int[] gas, int[] cost) {
+        int total = 0;
+        int tank = 0;
+        int start = 0;
+        for (int i = 0; i < gas.length; i++) {
+            total += gas[i] - cost[i];
+            tank += gas[i] - cost[i];
+            if (tank < 0) {
+                start = i + 1;
+                tank = 0;
+            }
+        }
+        return total >= 0 ? start : -1;
+    }
+}
+"#,
+        ),
+        (
+            "016-partition-labels",
+            r#"
+function partitionLabels(s) {
+    const last = {};
+    for (let i = 0; i < s.length; i++) last[s[i]] = i;
+    const res = [];
+    let start = 0;
+    let end = 0;
+    for (let i = 0; i < s.length; i++) {
+        end = Math.max(end, last[s[i]]);
+        if (i === end) {
+            res.push(end - start + 1);
+            start = i + 1;
+        }
+    }
+    return res;
+}
+"#,
+            r#"
+import java.util.*;
+
+class Solution {
+    public int[] partitionLabels(String s) {
+        int[] last = new int[26];
+        for (int i = 0; i < s.length(); i++) last[s.charAt(i) - 'a'] = i;
+        List<Integer> res = new ArrayList<>();
+        int start = 0;
+        int end = 0;
+        for (int i = 0; i < s.length(); i++) {
+            end = Math.max(end, last[s.charAt(i) - 'a']);
+            if (i == end) {
+                res.add(end - start + 1);
+                start = i + 1;
+            }
+        }
+        int[] out = new int[res.size()];
+        for (int i = 0; i < res.size(); i++) out[i] = res.get(i);
+        return out;
+    }
+}
+"#,
+        ),
+        (
+            "017-minimum-coins-greedy",
+            r#"
+function minCoins(coins, amount) {
+    const desc = [...coins].sort((a, b) => b - a);
+    let count = 0;
+    let remaining = amount;
+    for (const coin of desc) {
+        count += Math.floor(remaining / coin);
+        remaining %= coin;
+    }
+    return count;
+}
+"#,
+            r#"
+import java.util.*;
+
+class Solution {
+    public int minCoins(int[] coins, int amount) {
+        Integer[] boxed = new Integer[coins.length];
+        for (int i = 0; i < coins.length; i++) boxed[i] = coins[i];
+        Arrays.sort(boxed, Collections.reverseOrder());
+        int count = 0;
+        int remaining = amount;
+        for (int coin : boxed) {
+            count += remaining / coin;
+            remaining %= coin;
+        }
+        return count;
+    }
+}
+"#,
+        ),
+    ];
+
+    let mut java_available = true;
+    let mut results = serde_json::Map::new();
+
+    for (slug, js_solution, java_solution) in &cases {
+        let bundle = load_dsa_problem(slug);
+
+        let js_report = run_js_problem(&bundle, js_solution, JsBackend::Boa);
+        assert!(
+            js_report.all_passed,
+            "expected JS (Boa) reference solution for {slug} to pass all cases, got: {js_report:#?}"
+        );
+
+        let java_report = run_java_problem(&bundle, java_solution);
+        if let Some(err) = &java_report.compile_error {
+            if err.contains("not found on PATH") {
+                java_available = false;
+            } else {
+                panic!(
+                    "Java reference solution for {slug} failed to compile/run: {err}\n{java_report:#?}"
+                );
+            }
+        } else {
+            assert!(
+                java_report.all_passed,
+                "expected Java reference solution for {slug} to pass all cases, got: {java_report:#?}"
+            );
+        }
+
+        results.insert(
+            slug.to_string(),
+            serde_json::json!({
+                "js_boa_all_passed": js_report.all_passed,
+                "js_cases": js_report.total_count,
+                "java_all_passed": java_report.compile_error.is_none() && java_report.all_passed,
+                "java_cases": java_report.total_count,
+            }),
+        );
+    }
+
+    // Emit verifiable, repeatable artifact
+    let artifact_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap()
+        .parent()
+        .unwrap()
+        .join("target/e2e_greedy_problems_report.json");
+    if let Some(parent) = artifact_path.parent() {
+        fs::create_dir_all(parent).unwrap();
+    }
+    let summary = serde_json::json!({
+        "status": "PASS",
+        "java_available": java_available,
+        "problems": results,
+    });
+    fs::write(
+        &artifact_path,
+        serde_json::to_string_pretty(&summary).unwrap(),
+    )
+    .unwrap();
+    assert!(artifact_path.exists());
+}

@@ -1,0 +1,43 @@
+id = "dsa-014"
+title = "Jump Game II"
+category = "dsa"
+difficulty = "medium"
+tags = ["greedy", "array", "dynamic-programming"]
+hints = [
+  "Track the farthest index reachable with the current number of jumps.",
+  "When your position reaches the end of the current jump's range, start a new jump and extend the range."
+]
+pseudocode = """
+jumps = 0
+rangeEnd = 0
+farthest = 0
+for i in 0 .. n-2:
+    farthest = max(farthest, i + nums[i])
+    if i == rangeEnd:
+        jumps += 1
+        rangeEnd = farthest
+return jumps
+"""
+
+[[links]]
+title = "MDN — Math.max"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Math/max"
+
+[dsa_config]
+entry_function = "jump"
+java_method_signature = "public int jump(int[] nums)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "jump-1"
+question = "In the greedy jump solution, when do we count a new jump?"
+options = ["When the current index reaches the end of the previous jump's range", "At every index", "Only when stuck at 0", "When farthest reach decreases"]
+answer_index = 0
+explanation = "Each jump extends the reachable frontier; once the scan passes the frontier, a new jump is committed and the frontier becomes the farthest reach seen."
+
+[[mcqs]]
+id = "jump-2"
+question = "What is the time complexity of the greedy Jump Game II solution?"
+options = ["O(n)", "O(n^2)", "O(n log n)", "O(2^n)"]
+answer_index = 0
+explanation = "A single linear scan with O(1) bookkeeping gives O(n) time and O(1) extra space."

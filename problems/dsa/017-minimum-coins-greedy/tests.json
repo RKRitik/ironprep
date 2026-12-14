@@ -1,0 +1,80 @@
+[
+  {
+    "name": "US coins for 41 cents",
+    "args": [
+      [
+        1,
+        5,
+        10,
+        25
+      ],
+      41
+    ],
+    "expected": 4
+  },
+  {
+    "name": "US coins for 63 cents",
+    "args": [
+      [
+        1,
+        5,
+        10,
+        25
+      ],
+      63
+    ],
+    "expected": 6
+  },
+  {
+    "name": "Unsorted denominations still greedy-optimal",
+    "args": [
+      [
+        25,
+        10,
+        5,
+        1
+      ],
+      41
+    ],
+    "expected": 4
+  },
+  {
+    "name": "Zero amount needs no coins",
+    "args": [
+      [
+        1,
+        5,
+        10,
+        25
+      ],
+      0
+    ],
+    "expected": 0
+  },
+  {
+    "name": "Exact dollar with hundreds",
+    "args": [
+      [
+        1,
+        5,
+        10,
+        25,
+        100
+      ],
+      100
+    ],
+    "expected": 1
+  },
+  {
+    "name": "Small denominations",
+    "args": [
+      [
+        1,
+        2,
+        5
+      ],
+      11
+    ],
+    "expected": 3
+  }
+]

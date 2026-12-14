@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Overlapping balloons share arrows",
+    "args": [[[10, 16], [2, 8], [1, 6], [7, 12]]],
+    "expected": 2
+  },
+  {
+    "name": "No balloons overlap",
+    "args": [[[1, 2], [3, 4], [5, 6], [7, 8]]],
+    "expected": 4
+  },
+  {
+    "name": "Chained touching balloons",
+    "args": [[[1, 2], [2, 3], [3, 4], [4, 5]]],
+    "expected": 2
+  },
+  {
+    "name": "Longer chain",
+    "args": [[[1, 2], [2, 3], [3, 4], [4, 5], [5, 6]]],
+    "expected": 3
+  },
+  {
+    "name": "Single balloon",
+    "args": [[[5, 7]]],
+    "expected": 1
+  },
+  {
+    "name": "Empty input",
+    "args": [[]],
+    "expected": 0
+  }
+]

@@ -1,0 +1,42 @@
+id = "dsa-013"
+title = "Minimum Number of Arrows to Burst Balloons"
+category = "dsa"
+difficulty = "medium"
+tags = ["greedy", "array", "sorting", "interval"]
+hints = [
+  "Sort balloons by their right endpoint (end x) ascending.",
+  "Shoot an arrow at the balloon ending earliest; it bursts every balloon covering that x."
+]
+pseudocode = """
+sort points by end ascending
+arrows = 0
+arrowX = -inf
+for [start, end] in points:
+    if arrowX < start:        # current arrow misses this balloon
+        arrows += 1
+        arrowX = end          # place arrow at earliest end
+return arrows
+"""
+
+[[links]]
+title = "MDN — Array.prototype.sort"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/sort"
+
+[dsa_config]
+entry_function = "findMinArrowShots"
+java_method_signature = "public int findMinArrowShots(int[][] points)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "arrows-1"
+question = "Why sort balloons by right endpoint instead of left endpoint?"
+options = ["Earliest-ending balloon gives the arrow the most overlap with others", "Left endpoints are always smaller", "It avoids sorting", "Ballons must be burst in order"]
+answer_index = 0
+explanation = "An arrow placed at the earliest end point is contained in the maximum set of remaining balloons — the classic interval-scheduling greedy choice."
+
+[[mcqs]]
+id = "arrows-2"
+question = "What greedy strategy does this problem use?"
+options = ["Earliest finish time", "Largest balloon first", "Random selection", "Binary search"]
+answer_index = 0
+explanation = "Always burst the balloon that ends first; any optimal solution can be transformed to include this choice."

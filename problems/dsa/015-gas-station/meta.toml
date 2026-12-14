@@ -1,0 +1,43 @@
+id = "dsa-015"
+title = "Gas Station"
+category = "dsa"
+difficulty = "medium"
+tags = ["greedy", "array"]
+hints = [
+  "If total gas < total cost, no start station works — return -1 immediately.",
+  "Scan once keeping a running tank total; whenever it goes negative, restart from the next station."
+]
+pseudocode = """
+if sum(gas) < sum(cost): return -1
+start = 0
+tank = 0
+for i in 0 .. n-1:
+    tank += gas[i] - cost[i]
+    if tank < 0:
+        start = i + 1
+        tank = 0
+return start
+"""
+
+[[links]]
+title = "MDN — Array.prototype.reduce"
+url = "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce"
+
+[dsa_config]
+entry_function = "canCompleteCircuit"
+java_method_signature = "public int canCompleteCircuit(int[] gas, int[] cost)"
+timeout_ms = 2000
+
+[[mcqs]]
+id = "gas-1"
+question = "If the running tank goes negative at station i, which stations can be ruled out as the start?"
+options = ["All stations up to i", "Only station i", "None", "All stations after i"]
+answer_index = 0
+explanation = "Starting anywhere at or before i means the tank would still be negative when arriving at i, so all of them are impossible starts."
+
+[[mcqs]]
+id = "gas-2"
+question = "What guarantees a valid starting station exists?"
+options = ["Total gas >= total cost", "First station has the most gas", "Gas array is sorted", "Every cost is 1"]
+answer_index = 0
+explanation = "With enough total fuel for the whole circuit, exactly one starting station completes the loop (when one exists the greedy scan finds it)."
