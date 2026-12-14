@@ -37,7 +37,7 @@ jobs:
       release_created: ${{ steps.release.outputs.releases_created }}
       tag_name: ${{ steps.release.outputs['crates/prep-app--tag_name'] || steps.release.outputs['crates/prep-core--tag_name'] || steps.release.outputs.tag_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -65,7 +65,7 @@ jobs:
           - os: macos-latest
             artifact: macos-arm64
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install Linux GPUI system dependencies
         if: matrix.os == 'ubuntu-latest'
@@ -150,7 +150,7 @@ jobs:
           rm -rf dist/dmg-root "$APP_DIR"
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: IronPrep-${{ matrix.artifact }}
           path: dist/*
@@ -163,7 +163,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download platform artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: IronPrep-*
           path: dist
